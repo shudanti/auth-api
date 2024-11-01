@@ -1,0 +1,38 @@
+variables:
+  # When you use the dind service, you must instruct Docker to talk with
+  # the daemon started inside of the service. The daemon is available
+  # with a network connection instead of the default
+  # /var/run/docker.sock socket. Docker 19.03 does this automatically
+  # by setting the DOCKER_HOST in
+  # https://github.com/docker-library/docker/blob/d45051476babc297257df490d22cbd806f1b11e4/19.03/docker-entrypoint.sh#L23-L29
+  #
+  # The 'docker' hostname is the alias of the service container as described at
+  # https://docs.gitlab.com/ee/ci/services/#accessing-the-services.
+  #
+  # Specify to Docker where to create the certificates. Docker
+  # creates them automatically on boot, and creates
+  # `/certs/client` to share between the service and job
+  # container, thanks to volume mount from config.toml
+  DOCKER_TLS_CERTDIR: "/certs"
+  REPO: auth-api
+
+
+stages:          # List of stages for jobs, and their order of execution
+  - build
+  - test
+
+build-job:       # This job runs in the build stage, which runs first.
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+  before_script:
+    - docker login registry.gitlab.com -u $DOCKER_USERNAME -p "$DOCKER_PASSWORD"
+  script:
+    - echo "Compiling the code..."
+    - docker context create mybuilder
+    - docker buildx create mybuilder --use
+    - docker buildx build --platform=linux/amd64,linux/arm64 -t $DOCKER_USERNAME/$REPO:$CI_PIPELINE_IID . --build-arg GIT_TOKEN=$GIT_TOKEN --push
+    - echo "Push complete."

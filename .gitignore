@@ -2,3 +2,4 @@
 /go.work.sum
 /configs/config.yaml
 /.idea/*
+/.env
