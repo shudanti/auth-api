@@ -29,7 +29,7 @@ build-job:       # This job runs in the build stage, which runs first.
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
   before_script:
-    - docker login registry.gitlab.com -u $DOCKER_USERNAME -p "$DOCKER_PASSWORD"
+    - docker login -u $DOCKER_USERNAME -p "$DOCKER_PASSWORD" registry.gitlab.com
   script:
     - echo "Compiling the code..."
     - docker context create mybuilder
