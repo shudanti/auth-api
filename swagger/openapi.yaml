@@ -1,0 +1,34 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: Wenill Microservice
+    version: 0.0.1
+paths:
+    /api/health/_health:
+        get:
+            tags:
+                - Health
+            description: Call health check
+            operationId: Health_HealthCheck
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/proto.health.HealthCheckReply'
+components:
+    schemas:
+        proto.health.HealthCheckReply:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    example: 1715067100172768
+                    type: string
+                    description: return current timestamp
+tags:
+    - name: Health

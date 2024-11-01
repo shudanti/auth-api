@@ -1,0 +1,39 @@
+server:
+  http:
+    addr: 0.0.0.0:8299
+    timeout: 60s
+  grpc:
+    addr: 0.0.0.0:9299
+    timeout: 60s
+data:
+  databases:
+    command_db:
+      driver: postgres
+      source: postgresql://user:postgres@host.docker.internal:5432/wenill-product
+    slave_db:
+      driver: postgres
+      source: postgresql://user:postgres@host.docker.internal:5433/wenill-product
+    query_db:
+      driver: mongodb
+      source: mongodb://localhost:27017
+      database: wenill-product
+  redis:
+    addr: 127.0.0.1:46379
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+  rabbitmq:
+      source: amqp://guest:guest@host.docker.internal:5672/
+
+config:
+  env:
+    app_env: local
+  auth:
+    client_id: "auth-api"
+    client_secret: "auth-api"
+
+clients:
+  connections:
+    auth_api:
+      grpc:
+        address: host.docker.internal:9202
+        timeout: 60s

@@ -1,0 +1,25 @@
+version: "3.9"
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - GIT_TOKEN=${GIT_TOKEN}
+    container_name: wenill-auth-api
+    networks:
+      - internal
+    restart: unless-stopped
+    volumes:
+      - ./configs/:/data/conf
+    ports:
+      - '8299:8299'
+      - '9299:9299'
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: localhost:24224
+
+networks:
+  internal:
+    driver: bridge
