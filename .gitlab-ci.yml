@@ -14,7 +14,8 @@ variables:
   # `/certs/client` to share between the service and job
   # container, thanks to volume mount from config.toml
   DOCKER_TLS_CERTDIR: "/certs"
-  REPO: auth-api
+  REPO: wenill/auth-api
+  REGISTRY: registry.gitlab.com
 
 
 stages:          # List of stages for jobs, and their order of execution
@@ -30,10 +31,10 @@ build-job:       # This job runs in the build stage, which runs first.
     - if: '$CI_COMMIT_BRANCH == "master"'
   before_script:
     - echo "$CI_REGISTRY_PASSWORD"
-    - echo "$CI_REGISTRY_PASSWORD" | docker login registry.gitlab.com -u $CI_REGISTRY_USER --password-stdin
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $REGISTRY -u $CI_REGISTRY_USER --password-stdin
   script:
     - echo "Compiling the code..."
     - docker context create mybuilder
     - docker buildx create mybuilder --use
-    - docker buildx build --platform=linux/amd64,linux/arm64 -t registry.gitlab.com/wenill/$REPO:$CI_PIPELINE_IID . --build-arg GIT_TOKEN=$GIT_TOKEN --push
+    - docker buildx build --platform=linux/amd64,linux/arm64 -t $REGISTRY/$REPO:$CI_PIPELINE_IID . --build-arg GIT_TOKEN=$GIT_TOKEN --push
     - echo "Push complete."
