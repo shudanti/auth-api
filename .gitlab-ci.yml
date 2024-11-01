@@ -29,6 +29,7 @@ build-job:       # This job runs in the build stage, which runs first.
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
   before_script:
+    - echo "$GIT_TOKEN"
     - echo "$GIT_TOKEN" | docker login registry.gitlab.com -u $DOCKER_USERNAME --password-stdin
   script:
     - echo "Compiling the code..."
