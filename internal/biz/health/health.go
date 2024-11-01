@@ -35,10 +35,6 @@ func NewHealthUsecase(
 }
 
 func (uc *HealthUsecase) HealthCheck(ctx context.Context, req *pb.HealthCheckRequest) (*pb.HealthCheckReply, error) {
-	err := uc.messageCheckPing(ctx)
-	if err != nil {
-		return nil, err
-	}
 
 	return &pb.HealthCheckReply{
 		Message: strconv.FormatInt(time.Now().UnixMicro(), 10),
