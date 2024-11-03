@@ -12,5 +12,5 @@ var ProviderSet = wire.NewSet(
 	NewMongoData,
 	NewAccountMongoRepo,
 	NewAccountRepo,
-	wire.Bind(new(account.IAccountRepo), new(*AccountRepo)),
+	wire.Bind(new(account.IAccountRepo), new(*AccountMongoRepo)),
 )
