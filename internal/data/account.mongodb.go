@@ -26,7 +26,7 @@ func NewAccountMongoRepo(data *MongoData, logger log.Logger) *AccountMongoRepo {
 }
 
 func (r *AccountMongoRepo) Save(ctx context.Context, g *entity.Account) (*entity.Account, error) {
-	g.ID = rand.Uint64()
+	g.ID = uint64(rand.Int31())
 	docs := make([]mongo.WriteModel, 1)
 	docs[0] = mongo.NewReplaceOneModel().SetFilter(bson.D{{"_id", g.ID}}).
 		SetReplacement(g).SetUpsert(true)
