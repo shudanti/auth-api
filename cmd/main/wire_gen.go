@@ -33,14 +33,14 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		return nil, nil, err
 	}
 	tracerProvider := client.NewTracer(config)
-	dataData, cleanup2, err := data.NewData(confData, config, logger)
+	mongoData, cleanup2, err := data.NewMongoData(confData, config, logger)
 	if err != nil {
 		cleanup()
 		return nil, nil, err
 	}
-	accountRepo := data.NewAccountRepo(dataData, logger)
-	accountUsecase := account.NewAccountUsecase(accountRepo, logger, config)
-	oAuthUsecase := account.NewOauthUsecase(accountRepo, accountUsecase, logger, config)
+	accountMongoRepo := data.NewAccountMongoRepo(mongoData, logger)
+	accountUsecase := account.NewAccountUsecase(accountMongoRepo, logger, config)
+	oAuthUsecase := account.NewOauthUsecase(accountMongoRepo, accountUsecase, logger, config)
 	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
 	iOauthService, cleanup3, err := client.NewBaseAuthService(logger, config, oauthService)
 	if err != nil {
