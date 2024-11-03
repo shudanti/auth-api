@@ -31,7 +31,7 @@ func (r *AccountMongoRepo) Save(ctx context.Context, g *entity.Account) (*entity
 	docs[0] = mongo.NewReplaceOneModel().SetFilter(bson.D{{"_id", g.ID}}).
 		SetReplacement(g).SetUpsert(true)
 
-	_, err := r.data.queryDb.Collection("accounts").BulkWrite(context.TODO(), docs)
+	_, err := r.data.queryDb.Collection("accounts").BulkWrite(ctx, docs)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +46,7 @@ func (r *AccountMongoRepo) Update(ctx context.Context, g *entity.Account) (*enti
 func (r *AccountMongoRepo) FindByUsername(ctx context.Context, username string) (*entity.Account, error) {
 	filter := bson.D{{"username", username}}
 	var result = &entity.Account{}
-	err := r.data.queryDb.Collection("accounts").FindOne(context.TODO(), filter).Decode(result)
+	err := r.data.queryDb.Collection("accounts").FindOne(ctx, filter).Decode(result)
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, apierr.NewNotFound("username not found", "3031")
@@ -61,7 +61,7 @@ func (r *AccountMongoRepo) FindByUsername(ctx context.Context, username string) 
 func (r *AccountMongoRepo) FindById(ctx context.Context, id uint64) (*entity.Account, error) {
 	filter := bson.D{{"_id", id}}
 	var result = &entity.Account{}
-	err := r.data.queryDb.Collection("accounts").FindOne(context.TODO(), filter).Decode(result)
+	err := r.data.queryDb.Collection("accounts").FindOne(ctx, filter).Decode(result)
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, apierr.NewNotFound("username not found", "3031")

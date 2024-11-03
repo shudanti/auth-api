@@ -10,6 +10,7 @@ import (
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/service"
 	"gitlab.com/wenill/go-helper/hoauth"
+	"gitlab.com/wenill/go-helper/htrace"
 	"gitlab.com/wenill/protobuf-go/pb/auth/account"
 	"gitlab.com/wenill/protobuf-go/pb/auth/oauth"
 	"gitlab.com/wenill/protobuf-go/pb/health"
@@ -29,7 +30,7 @@ func NewHTTPServer(c *conf.Server,
 		http.Middleware(
 			recovery.Recovery(),
 			metadata.Server(),
-			//htrace.Server(htrace.InitTracer(cnf.Tracer)),
+			htrace.Server(htrace.InitTracer(cnf.Tracer)),
 			validate.Validator(),
 			oauthService.ValidateOAuthHandler(),
 		),
