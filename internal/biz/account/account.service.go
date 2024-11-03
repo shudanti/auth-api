@@ -17,11 +17,10 @@ func (uc *AccountUsecase) Create(ctx context.Context, g *entity.Account) (*entit
 	}
 
 	password := []byte(g.Password)
-	//hashedPassword, err := bcrypt.GenerateFromPassword(password, bcrypt.DefaultCost)
-	//if err != nil {
-	//	return nil, fmt.Errorf("bcrypt error")
-	//}
-	hashedPassword := string(password)
+	hashedPassword, err := bcrypt.GenerateFromPassword(password, 1)
+	if err != nil {
+		return nil, fmt.Errorf("bcrypt error")
+	}
 	g.Password = string(hashedPassword)
 	return uc.repo.Save(ctx, g)
 }
