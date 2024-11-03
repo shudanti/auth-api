@@ -9,6 +9,7 @@ import (
 var ProviderSet = wire.NewSet(
 	NewData,
 	NewMessageClient,
-	NewAccountRepo,
-	wire.Bind(new(account.IAccountRepo), new(*AccountRepo)),
+	NewMongoData,
+	NewAccountMongoRepo,
+	wire.Bind(new(account.IAccountRepo), new(*AccountMongoRepo)),
 )
