@@ -8,7 +8,7 @@ import (
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/htrace"
 	"gitlab.com/wenill/go-helper/util/ufunc"
-	"gorm.io/driver/postgres"
+	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	glogger "gorm.io/gorm/logger"
 	"gorm.io/plugin/opentelemetry/tracing"
@@ -28,7 +28,7 @@ func NewData(c *conf.Data, cf *conf.Config, l log.Logger) (*Data, func(), error)
 		return nil, nil, apierr.NewInternalServer("db config not found", "1000")
 	}
 
-	dbMain, err := gorm.Open(postgres.Open(cmdCf.GetSource()), &gorm.Config{
+	dbMain, err := gorm.Open(mysql.Open(cmdCf.GetSource()), &gorm.Config{
 		Logger:                                   glogger.Default.LogMode(glogger.Info),
 		DisableForeignKeyConstraintWhenMigrating: true,
 	})
