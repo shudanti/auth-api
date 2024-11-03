@@ -18,6 +18,7 @@ import (
 
 type ILoginUC interface {
 	Login(ctx context.Context, g *entity.Account) (*entity.Account, error)
+	Write(ctx context.Context, g *entity.Account) (*entity.Account, error)
 }
 
 type OAuthUsecase struct {

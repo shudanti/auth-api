@@ -25,6 +25,17 @@ func (uc *AccountUsecase) Create(ctx context.Context, g *entity.Account) (*entit
 	return uc.repo.Save(ctx, g)
 }
 
+func (uc *AccountUsecase) Write(ctx context.Context, g *entity.Account) (*entity.Account, error) {
+	exists, err := uc.repo.UsernameExists(ctx, g.Username)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, fmt.Errorf("Username exists")
+	}
+	return uc.repo.Save(ctx, g)
+}
+
 func (uc *AccountUsecase) Login(ctx context.Context, g *entity.Account) (*entity.Account, error) {
 	account, err := uc.repo.FindByUsername(ctx, g.Username)
 	if err != nil {
