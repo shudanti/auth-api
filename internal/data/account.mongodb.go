@@ -25,6 +25,16 @@ func NewAccountMongoRepo(data *MongoData, logger log.Logger) *AccountMongoRepo {
 	}
 }
 
+func (r *AccountMongoRepo) SaveOne(ctx context.Context, g *entity.Account) (*entity.Account, error) {
+	g.ID = uint64(rand.Int31())
+	_, err := r.data.queryDb.Collection("accounts").InsertOne(ctx, g)
+	if err != nil {
+		return nil, err
+	}
+
+	return g, nil
+}
+
 func (r *AccountMongoRepo) Save(ctx context.Context, g *entity.Account) (*entity.Account, error) {
 	g.ID = uint64(rand.Int31())
 	docs := make([]mongo.WriteModel, 1)

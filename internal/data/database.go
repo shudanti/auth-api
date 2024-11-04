@@ -23,7 +23,7 @@ type Data struct {
 // NewData .
 func NewData(c *conf.Data, cf *conf.Config, l log.Logger) (*Data, func(), error) {
 	log := log.NewHelper(l)
-	cmdCf := c.GetDatabases()["command_db"]
+	cmdCf := c.GetDatabases()["mysql"]
 	if cmdCf == nil {
 		return nil, nil, apierr.NewInternalServer("db config not found", "1000")
 	}
