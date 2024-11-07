@@ -15,7 +15,7 @@ type IAccountRepo interface {
 	FindByUsername(context.Context, string) (*entity.Account, error)
 	ListAll(context.Context) ([]*entity.Account, error)
 	UsernameExists(context.Context, string) (bool, error)
-	FindById(context.Context, uint64) (*entity.Account, error)
+	FindById(context.Context, string) (*entity.Account, error)
 }
 
 type AccountUsecase struct {
@@ -52,7 +52,7 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccou
 	}, err
 }
 
-func (uc *AccountUsecase) GetAccount(ctx context.Context, id uint64) (*entity.Account, error) {
+func (uc *AccountUsecase) GetAccount(ctx context.Context, id string) (*entity.Account, error) {
 	account, err := uc.repo.FindById(ctx, id)
 	return account, err
 }

@@ -3,29 +3,47 @@ package data
 import (
 	"context"
 	"github.com/go-kratos/kratos/v2/log"
+	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/entity"
+	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 type AccountRepo struct {
-	data *Data
+	data IData
 	log  hlog.ILogHelper
 }
 
 // NewAccountRepo .
-func NewAccountRepo(data *Data, logger log.Logger) *AccountRepo {
-	return &AccountRepo{
+func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config) *AccountRepo {
+	ret := &AccountRepo{
 		data: data,
 		log:  log.NewHelper(log.With(logger, "repo", "account")),
 	}
+
+	err := ret.Migrate(context.Background(), cf)
+	if err != nil {
+		return nil
+	}
+	return ret
+}
+
+func (r *AccountRepo) mainCollection() *mongo.Collection {
+	return r.data.Main().Collection("accounts")
+}
+
+func (r *AccountRepo) slaveCollection() *mongo.Collection {
+	return r.data.Slave().Collection("accounts")
 }
 
 func (r *AccountRepo) Save(ctx context.Context, g *entity.Account) (*entity.Account, error) {
-	result := r.data.dbMain.WithContext(ctx).Create(g)
-
-	if result.Error != nil {
-		return nil, result.Error
+	oid, err := hdb.InsertNewId(ctx, r.log, r.mainCollection(), g)
+	if err != nil {
+		return nil, err
 	}
+
+	g.ID = *oid
 	return g, nil
 }
 
@@ -35,20 +53,21 @@ func (r *AccountRepo) Update(ctx context.Context, g *entity.Account) (*entity.Ac
 
 func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*entity.Account, error) {
 	var acc entity.Account
-	result := r.data.dbMain.WithContext(ctx).Where("username = ?", username).First(&acc)
-
-	if result.Error != nil {
-		return nil, result.Error
+	filter := map[string]interface{}{"username": username}
+	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
+	if err != nil {
+		return nil, err
 	}
+
 	return &acc, nil
 }
 
-func (r *AccountRepo) FindById(ctx context.Context, id uint64) (*entity.Account, error) {
+func (r *AccountRepo) FindById(ctx context.Context, id string) (*entity.Account, error) {
 	var acc entity.Account
-	result := r.data.dbMain.WithContext(ctx).Where("id = ?", id).First(&acc)
-
-	if result.Error != nil {
-		return nil, result.Error
+	filter := map[string]interface{}{"_id": id}
+	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
+	if err != nil {
+		return nil, err
 	}
 	return &acc, nil
 }
@@ -58,11 +77,11 @@ func (r *AccountRepo) ListAll(context.Context) ([]*entity.Account, error) {
 }
 
 func (r *AccountRepo) UsernameExists(ctx context.Context, username string) (bool, error) {
-	var cnt int64
-	result := r.data.dbMain.WithContext(ctx).Table("accounts").Where("username = ?", username).Count(&cnt)
+	filter := map[string]interface{}{"username": username}
 
-	if result.Error != nil {
-		return false, result.Error
+	count, err := hdb.Count(ctx, r.log, r.slaveCollection(), filter)
+	if err != nil {
+		return false, err
 	}
-	return cnt > 0, nil
+	return count > 0, nil
 }

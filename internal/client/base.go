@@ -30,7 +30,7 @@ func NewBaseAuthService(logger log.Logger, cf *conf.Config, oauthService oauthpb
 	}
 	_, err = baseAuthService.GetNewAccessToken(ctx)
 	if err != nil {
-		fmt.Println("Base account nalini-auth-api not found!")
+		fmt.Println("Base account auth-api not found!")
 	}
 
 	return baseAuthService, closeFn, nil

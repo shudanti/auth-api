@@ -3,51 +3,61 @@ package data
 import (
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
-	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/go-helper/apierr"
+	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
-	"gitlab.com/wenill/go-helper/htrace"
-	"gitlab.com/wenill/go-helper/util/ufunc"
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
-	glogger "gorm.io/gorm/logger"
-	"gorm.io/plugin/opentelemetry/tracing"
+	"go.mongodb.org/mongo-driver/mongo"
 )
+
+type IData interface {
+	Main() *mongo.Database
+	Slave() *mongo.Database
+}
+
+var _ IData = (*Data)(nil)
 
 // Data .
 type Data struct {
-	dbMain *gorm.DB
-	log    hlog.ILogHelper
+	main  *mongo.Database
+	slave *mongo.Database
+	log   hlog.ILogHelper
+}
+
+func (d Data) Main() *mongo.Database {
+	return d.main
+}
+
+func (d Data) Slave() *mongo.Database {
+	return d.slave
 }
 
 // NewData .
 func NewData(c *conf.Data, cf *conf.Config, l log.Logger) (*Data, func(), error) {
-	log := log.NewHelper(l)
-	cmdCf := c.GetDatabases()["mysql"]
-	if cmdCf == nil {
-		return nil, nil, apierr.NewInternalServer("db config not found", "1000")
+	cmdCf := c.GetDatabases()["main"]
+	slaveCf := c.GetDatabases()["slave"]
+	if cmdCf == nil || slaveCf == nil {
+		return nil, nil, apierr.NewInternalServer("mongodb config not found", "1000")
 	}
 
-	dbMain, err := gorm.Open(mysql.Open(cmdCf.GetSource()), &gorm.Config{
-		Logger:                                   glogger.Default.LogMode(glogger.Info),
-		DisableForeignKeyConstraintWhenMigrating: true,
-	})
+	configs := map[string]hdb.IDatabaseConfig{
+		"main": &hdb.Config{
+			ConnCf: cmdCf,
+			Tracer: cf.Tracer,
+		},
+		"slave": &hdb.Config{
+			ConnCf: slaveCf,
+			Tracer: cf.Tracer,
+		},
+	}
+
+	clients, closeFn, err := hdb.NewMongoDBClients(configs)
 	if err != nil {
-		return nil, nil, err
-	}
-
-	if err = dbMain.Use(tracing.NewPlugin(
-		tracing.WithTracerProvider(htrace.InitTracer(cf.Tracer)),
-		tracing.WithoutMetrics(),
-	)); err != nil {
 		panic(err)
 	}
 
-	// auto migration
-	dbMain.AutoMigrate(&entity.Account{})
-
 	return &Data{
-		dbMain: dbMain,
-		log:    log,
-	}, ufunc.NewEmptyFunc(), nil
+		main:  clients["main"].Database(cmdCf.GetDatabase()),
+		slave: clients["slave"].Database(slaveCf.GetDatabase()),
+		log:   log.NewHelper(l),
+	}, closeFn, nil
 }

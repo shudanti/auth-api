@@ -54,7 +54,7 @@ func (s *SampleConsumes) NewPongConsume() hmbroker.IConsumer {
 	cons := hmbroker.NewConsumer(
 		s.msgClient, sc, cc,
 		s.uc.MessageCheckPong,
-		hmiddleware.DefaultConsMiddlewares(hmiddleware.ConsumerNoDelivery())...,
+		hmiddleware.DefaultConsMiddlewares(hmiddleware.ConsumerNoDelivery(s.log))...,
 	)
 	return cons
 }

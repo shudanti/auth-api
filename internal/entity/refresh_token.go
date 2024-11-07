@@ -6,9 +6,9 @@ import (
 )
 
 type RefreshToken struct {
-	ID           uint64 `gorm:"primaryKey"`
-	RefreshToken string `gorm:"unique;not null;index"`
-	AccountId    string `gorm:"not null;index"`
+	ID           string
+	RefreshToken string
+	AccountId    string
 	ExpiresIn    uint
 	Scope        string
 	CreatedAt    time.Time

@@ -108,7 +108,7 @@ func (uc *OAuthUsecase) GenerateAccessToken(account *entity.Account, privateKey 
 	}
 
 	claims := htoken.AccessTokenClaims{
-		UserID:     account.ID,
+		UserID:     account.ID.Hex(),
 		Name:       account.Name,
 		Username:   account.Username,
 		Kind:       account.Kind,
@@ -135,7 +135,7 @@ func (uc *OAuthUsecase) GenerateAccessToken(account *entity.Account, privateKey 
 func (uc *OAuthUsecase) GenerateRefreshToken(account *entity.Account, privateKey string) (string, error) {
 	expire := time.Now().Add(time.Hour * 24 * 30)
 	claims := htoken.RefreshTokenClaims{
-		UserID:    account.ID,
+		UserID:    account.ID.Hex(),
 		Username:  account.Username,
 		TokenType: htoken.RefreshTokenType,
 		BaseToken: htoken.BaseToken{
