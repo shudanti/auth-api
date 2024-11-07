@@ -7,6 +7,7 @@ import (
 	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -64,8 +65,13 @@ func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*ent
 
 func (r *AccountRepo) FindById(ctx context.Context, id string) (*entity.Account, error) {
 	var acc entity.Account
-	filter := map[string]interface{}{"_id": id}
-	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
+	objID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, err
+	}
+
+	filter := map[string]interface{}{"_id": objID}
+	err = hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
 	if err != nil {
 		return nil, err
 	}
