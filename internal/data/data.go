@@ -2,7 +2,7 @@ package data
 
 import (
 	"github.com/google/wire"
-	"gitlab.com/wenill/auth-api/internal/biz/account"
+	"gitlab.com/wenill/auth-api/internal/biz"
 )
 
 // ProviderSet is data providers.
@@ -10,5 +10,7 @@ var ProviderSet = wire.NewSet(
 	NewData,
 	NewMessageClient,
 	NewAccountRepo,
-	wire.Bind(new(account.IAccountRepo), new(*AccountRepo)),
+	wire.Bind(new(biz.IAccountRepo), new(*AccountRepo)),
 )
+
+var _ biz.IAccountRepo = (*AccountRepo)(nil)

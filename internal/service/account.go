@@ -77,7 +77,7 @@ func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest
 
 	return &pb.AccountMeReply{
 		Data: &pb.AccountMeReply_Data{
-			Id:        account.ID.Hex(),
+			Id:        account.ID,
 			Username:  account.Username,
 			Name:      account.Name,
 			Email:     uvar.Value(account.Email),

@@ -3,16 +3,16 @@ package service
 import (
 	"context"
 	"crypto/ed25519"
-	"gitlab.com/wenill/auth-api/internal/entity"
+	"gitlab.com/wenill/auth-api/internal/dto"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 	pb2 "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
 )
 
 type IAccountUsecase interface {
 	CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountReply, error)
-	Login(ctx context.Context, g *entity.Account) (*entity.Account, error)
-	GetAccount(ctx context.Context, id string) (*entity.Account, error)
-	Write(ctx context.Context, g *entity.Account) (*entity.Account, error)
+	Login(ctx context.Context, g *dto.Account) (*dto.Account, error)
+	GetAccount(ctx context.Context, id string) (*dto.Account, error)
+	Write(ctx context.Context, g *dto.Account) (*dto.Account, error)
 }
 
 type IOAuthUsecase interface {

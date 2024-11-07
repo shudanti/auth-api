@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
+	"gitlab.com/wenill/auth-api/internal/dto"
 	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
@@ -38,21 +39,25 @@ func (r *AccountRepo) slaveCollection() *mongo.Collection {
 	return r.data.Slave().Collection("accounts")
 }
 
-func (r *AccountRepo) Save(ctx context.Context, g *entity.Account) (*entity.Account, error) {
-	oid, err := hdb.InsertNewId(ctx, r.log, r.mainCollection(), g)
+func (r *AccountRepo) Save(ctx context.Context, g *dto.Account) (*dto.Account, error) {
+	account, err := dto.ToAccountEntity(g)
+	if err != nil {
+		return nil, err
+	}
+	oid, err := hdb.InsertNewId(ctx, r.log, r.mainCollection(), account)
 	if err != nil {
 		return nil, err
 	}
 
-	g.ID = *oid
+	g.ID = oid.Hex()
 	return g, nil
 }
 
-func (r *AccountRepo) Update(ctx context.Context, g *entity.Account) (*entity.Account, error) {
+func (r *AccountRepo) Update(ctx context.Context, g *dto.Account) (*dto.Account, error) {
 	return g, nil
 }
 
-func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*entity.Account, error) {
+func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*dto.Account, error) {
 	var acc entity.Account
 	filter := map[string]interface{}{"username": username}
 	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
@@ -60,10 +65,10 @@ func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*ent
 		return nil, err
 	}
 
-	return &acc, nil
+	return dto.EntityToAccountDto(&acc), nil
 }
 
-func (r *AccountRepo) FindById(ctx context.Context, id string) (*entity.Account, error) {
+func (r *AccountRepo) FindById(ctx context.Context, id string) (*dto.Account, error) {
 	var acc entity.Account
 	objID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
@@ -75,10 +80,10 @@ func (r *AccountRepo) FindById(ctx context.Context, id string) (*entity.Account,
 	if err != nil {
 		return nil, err
 	}
-	return &acc, nil
+	return dto.EntityToAccountDto(&acc), nil
 }
 
-func (r *AccountRepo) ListAll(context.Context) ([]*entity.Account, error) {
+func (r *AccountRepo) ListAll(context.Context) ([]*dto.Account, error) {
 	return nil, nil
 }
 

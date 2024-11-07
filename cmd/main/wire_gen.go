@@ -9,7 +9,7 @@ package main
 import (
 	"github.com/go-kratos/kratos/v2"
 	"github.com/go-kratos/kratos/v2/log"
-	"gitlab.com/wenill/auth-api/internal/biz/account"
+	"gitlab.com/wenill/auth-api/internal/biz"
 	"gitlab.com/wenill/auth-api/internal/biz/health"
 	"gitlab.com/wenill/auth-api/internal/client"
 	"gitlab.com/wenill/auth-api/internal/conf"
@@ -39,8 +39,8 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		return nil, nil, err
 	}
 	accountRepo := data.NewAccountRepo(dataData, logger, config)
-	accountUsecase := account.NewAccountUsecase(accountRepo, logger, config)
-	oAuthUsecase := account.NewOauthUsecase(accountRepo, accountUsecase, logger, config)
+	accountUsecase := biz.NewAccountUsecase(accountRepo, logger, config)
+	oAuthUsecase := biz.NewOauthUsecase(accountRepo, accountUsecase, logger, config)
 	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
 	iOauthService, cleanup3, err := client.NewBaseAuthService(logger, config, oauthService)
 	if err != nil {

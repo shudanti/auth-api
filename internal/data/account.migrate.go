@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 	"gitlab.com/wenill/auth-api/internal/conf"
-	"gitlab.com/wenill/auth-api/internal/entity"
+	"gitlab.com/wenill/auth-api/internal/dto"
 	"gitlab.com/wenill/go-helper/hdb"
-	"gitlab.com/wenill/go-helper/util/urand"
 	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -18,7 +17,7 @@ func (r *AccountRepo) Migrate(ctx context.Context, cf *conf.Config) error {
 			return err
 		}
 
-		err = r.createFirstAccount(ctx, cf.Auth.ClientId)
+		err = r.createFirstAccount(ctx, cf.Auth.ClientId, cf.Auth.ClientSecret)
 		if err != nil {
 			return err
 		}
@@ -43,14 +42,13 @@ func (r *AccountRepo) createIndexes(ctx context.Context) error {
 	return nil
 }
 
-func (r *AccountRepo) createFirstAccount(ctx context.Context, name string) error {
-	pass := urand.RandString(5)
+func (r *AccountRepo) createFirstAccount(ctx context.Context, name string, pass string) error {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(pass), bcrypt.DefaultCost)
 	if err != nil {
 		return fmt.Errorf("bcrypt error")
 	}
 
-	_, err = r.Save(ctx, &entity.Account{
+	_, err = r.Save(ctx, &dto.Account{
 		Username: name,
 		Password: string(hashedPassword),
 		Kind:     1,
