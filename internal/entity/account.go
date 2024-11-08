@@ -12,6 +12,8 @@ type Account struct {
 	Password  string             `bson:"password"`
 	Email     *string            `bson:"email,omitempty"`
 	Kind      uint8              `bson:"kind"`
+	Plan      uint8              `bson:"plan"`
+	Status    uint8              `bson:"status"`
 	CreatedAt time.Time          `bson:"created_at"`
 	UpdatedAt time.Time          `bson:"updated_at"`
 	DeletedAt *time.Time         `bson:"deleted_at"`

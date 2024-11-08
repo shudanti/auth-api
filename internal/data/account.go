@@ -6,10 +6,13 @@ import (
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/auth-api/internal/model"
+	"gitlab.com/wenill/go-helper/apierr"
 	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
+	"gitlab.com/wenill/go-helper/util/uvar"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"time"
 )
 
 type AccountRepo struct {
@@ -53,8 +56,49 @@ func (r *AccountRepo) Save(ctx context.Context, g *model.Account) (*model.Accoun
 	return g, nil
 }
 
-func (r *AccountRepo) Update(ctx context.Context, g *model.Account) (*model.Account, error) {
-	return g, nil
+func (r *AccountRepo) Update(ctx context.Context, in *model.AccountPatch) error {
+	patch := make(map[string]interface{})
+
+	if in == nil {
+		return apierr.NewInternalServer("account patch is nil", "1000")
+	}
+
+	if in.Name != nil {
+		patch["name"] = *in.Name
+	}
+	if in.Username != nil {
+		patch["username"] = *in.Username
+	}
+	if in.Password != nil {
+		patch["password"] = *in.Password
+	}
+	if in.Email != nil {
+		patch["email"] = *in.Email
+	}
+	if in.Kind != nil {
+		patch["kind"] = *in.Kind
+	}
+	if in.Plan != nil {
+		patch["plan"] = *in.Plan
+	}
+	if in.Status != nil {
+		patch["status"] = *in.Status
+	}
+
+	if len(patch) == 0 {
+		return nil
+	}
+
+	patch["updated_at"] = time.Now()
+
+	objID, err := primitive.ObjectIDFromHex(in.Id)
+	if err != nil {
+		return err
+	}
+
+	filter := map[string]interface{}{"_id": objID}
+	_, err = hdb.Update(ctx, r.log, r.mainCollection(), filter, patch)
+	return err
 }
 
 func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*model.Account, error) {
@@ -83,8 +127,45 @@ func (r *AccountRepo) FindById(ctx context.Context, id string) (*model.Account, 
 	return model.EntityToAccountDto(&acc), nil
 }
 
-func (r *AccountRepo) ListAll(context.Context) ([]*model.Account, error) {
-	return nil, nil
+func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error) {
+	var accounts []*entity.Account
+	accFilter := make(map[string]interface{})
+	if filter == nil {
+		return nil, apierr.NewInternalServer("account patch is nil", "1000")
+	}
+
+	if filter.Ids != nil {
+		accFilter["_id"] = hdb.QueryIn(filter.Ids)
+	}
+
+	if filter.Name != nil {
+		accFilter["name"] = hdb.QueryLike(*filter.Name)
+	}
+	if filter.Username != nil {
+		accFilter["username"] = *filter.Username
+	}
+	if filter.Usernames != nil {
+		accFilter["username"] = hdb.QueryIn(filter.Usernames)
+	}
+	if filter.Email != nil {
+		accFilter["email"] = *filter.Email
+	}
+	if filter.Kind != nil {
+		accFilter["kind"] = *filter.Kind
+	}
+	if filter.Plan != nil {
+		accFilter["plan"] = *filter.Plan
+	}
+	if filter.Status != nil {
+		accFilter["status"] = *filter.Status
+	}
+
+	err := hdb.GetList(ctx, r.log, r.slaveCollection(), accounts, accFilter, page)
+
+	if err != nil {
+		return nil, err
+	}
+	return uvar.ConvertList(accounts, model.EntityToAccountDto), nil
 }
 
 func (r *AccountRepo) UsernameExists(ctx context.Context, username string) (bool, error) {

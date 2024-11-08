@@ -5,15 +5,16 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
+	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 )
 
 type IAccountRepo interface {
 	Save(context.Context, *model.Account) (*model.Account, error)
-	Update(context.Context, *model.Account) (*model.Account, error)
+	Update(context.Context, *model.AccountPatch) error
 	FindByUsername(context.Context, string) (*model.Account, error)
-	ListAll(context.Context) ([]*model.Account, error)
+	ListAll(context.Context, *model.AccountFilter, hdb.IPaging) ([]*model.Account, error)
 	UsernameExists(context.Context, string) (bool, error)
 	FindById(context.Context, string) (*model.Account, error)
 }
