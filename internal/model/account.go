@@ -1,4 +1,4 @@
-package dto
+package model
 
 import (
 	"gitlab.com/wenill/auth-api/internal/entity"

@@ -4,18 +4,18 @@ import (
 	"context"
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
-	"gitlab.com/wenill/auth-api/internal/dto"
+	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hlog"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 )
 
 type IAccountRepo interface {
-	Save(context.Context, *dto.Account) (*dto.Account, error)
-	Update(context.Context, *dto.Account) (*dto.Account, error)
-	FindByUsername(context.Context, string) (*dto.Account, error)
-	ListAll(context.Context) ([]*dto.Account, error)
+	Save(context.Context, *model.Account) (*model.Account, error)
+	Update(context.Context, *model.Account) (*model.Account, error)
+	FindByUsername(context.Context, string) (*model.Account, error)
+	ListAll(context.Context) ([]*model.Account, error)
 	UsernameExists(context.Context, string) (bool, error)
-	FindById(context.Context, string) (*dto.Account, error)
+	FindById(context.Context, string) (*model.Account, error)
 }
 
 type AccountUsecase struct {
@@ -37,7 +37,7 @@ func NewAccountUsecase(
 }
 
 func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountReply, error) {
-	acc, err := uc.Create(ctx, &dto.Account{
+	acc, err := uc.Create(ctx, &model.Account{
 		Name:     req.Username,
 		Username: req.Username,
 		Password: req.Password,
@@ -52,7 +52,7 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccou
 	}, err
 }
 
-func (uc *AccountUsecase) GetAccount(ctx context.Context, id string) (*dto.Account, error) {
+func (uc *AccountUsecase) GetAccount(ctx context.Context, id string) (*model.Account, error) {
 	account, err := uc.repo.FindById(ctx, id)
 	return account, err
 }

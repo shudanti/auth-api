@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"gitlab.com/wenill/auth-api/internal/conf"
-	"gitlab.com/wenill/auth-api/internal/dto"
+	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hdb"
 	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
@@ -48,7 +48,7 @@ func (r *AccountRepo) createFirstAccount(ctx context.Context, name string, pass 
 		return fmt.Errorf("bcrypt error")
 	}
 
-	_, err = r.Save(ctx, &dto.Account{
+	_, err = r.Save(ctx, &model.Account{
 		Username: name,
 		Password: string(hashedPassword),
 		Kind:     1,

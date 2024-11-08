@@ -3,11 +3,11 @@ package biz
 import (
 	"context"
 	"fmt"
-	"gitlab.com/wenill/auth-api/internal/dto"
+	"gitlab.com/wenill/auth-api/internal/model"
 	"golang.org/x/crypto/bcrypt"
 )
 
-func (uc *AccountUsecase) Create(ctx context.Context, g *dto.Account) (*dto.Account, error) {
+func (uc *AccountUsecase) Create(ctx context.Context, g *model.Account) (*model.Account, error) {
 	exists, err := uc.repo.UsernameExists(ctx, g.Username)
 	if err != nil {
 		return nil, err
@@ -25,7 +25,7 @@ func (uc *AccountUsecase) Create(ctx context.Context, g *dto.Account) (*dto.Acco
 	return uc.repo.Save(ctx, g)
 }
 
-func (uc *AccountUsecase) Write(ctx context.Context, g *dto.Account) (*dto.Account, error) {
+func (uc *AccountUsecase) Write(ctx context.Context, g *model.Account) (*model.Account, error) {
 	exists, err := uc.repo.UsernameExists(ctx, g.Username)
 	if err != nil {
 		return nil, err
@@ -36,7 +36,7 @@ func (uc *AccountUsecase) Write(ctx context.Context, g *dto.Account) (*dto.Accou
 	return uc.repo.Save(ctx, g)
 }
 
-func (uc *AccountUsecase) Login(ctx context.Context, g *dto.Account) (*dto.Account, error) {
+func (uc *AccountUsecase) Login(ctx context.Context, g *model.Account) (*model.Account, error) {
 	account, err := uc.repo.FindByUsername(ctx, g.Username)
 	if err != nil {
 		if err.Error() == "record not found" {
@@ -53,6 +53,6 @@ func (uc *AccountUsecase) Login(ctx context.Context, g *dto.Account) (*dto.Accou
 		return nil, fmt.Errorf("password not match")
 	}
 
-	uc.log.WithContext(ctx).Infow("login_success", account)
+	uc.log.WithContext(ctx).Infow("login_success", account.Username)
 	return account, nil
 }

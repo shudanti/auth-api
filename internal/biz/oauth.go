@@ -8,7 +8,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/spf13/cast"
 	"gitlab.com/wenill/auth-api/internal/conf"
-	"gitlab.com/wenill/auth-api/internal/dto"
+	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hscope"
 	"gitlab.com/wenill/go-helper/htoken"
@@ -17,8 +17,8 @@ import (
 )
 
 type ILoginUC interface {
-	Login(ctx context.Context, g *dto.Account) (*dto.Account, error)
-	Write(ctx context.Context, g *dto.Account) (*dto.Account, error)
+	Login(ctx context.Context, g *model.Account) (*model.Account, error)
+	Write(ctx context.Context, g *model.Account) (*model.Account, error)
 }
 
 type OAuthUsecase struct {
@@ -47,7 +47,7 @@ func NewOauthUsecase(
 func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTokenRequest) (*pb.GetAccessTokenReply, error) {
 	kind := cast.ToUint8(1)
 
-	acc, err := uc.accountUc.Login(ctx, &dto.Account{
+	acc, err := uc.accountUc.Login(ctx, &model.Account{
 		Username: req.GetClientId(),
 		Password: req.GetClientSecret(),
 		Kind:     kind,
@@ -99,7 +99,7 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 	}, nil
 }
 
-func (uc *OAuthUsecase) GenerateAccessToken(account *dto.Account, privateKey string) (string, int32, error) {
+func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string) (string, int32, error) {
 	expire := time.Hour
 
 	scopesHash, err := hscope.EncodeScopes([]string{"service", "user"})
@@ -132,7 +132,7 @@ func (uc *OAuthUsecase) GenerateAccessToken(account *dto.Account, privateKey str
 	return ss, int32(expire.Seconds()), nil
 }
 
-func (uc *OAuthUsecase) GenerateRefreshToken(account *dto.Account, privateKey string) (string, error) {
+func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey string) (string, error) {
 	expire := time.Now().Add(time.Hour * 24 * 30)
 	claims := htoken.RefreshTokenClaims{
 		UserID:    account.ID,
