@@ -57,16 +57,16 @@ func EntityToAccountDto(account *entity.Account) *Account {
 }
 
 type AccountFilter struct {
-	Ids           []string
-	Name          *string
-	Username      *string
-	Usernames     []string
-	Email         *string
-	Kind          *uint8
-	Plan          *uint8
-	Status        *uint8
-	FromCreatedAt *time.Time
-	ToCreatedAt   *time.Time
+	Ids       []string
+	Name      *string
+	Username  *string
+	Usernames []string
+	Email     *string
+	Kind      *uint8
+	Plan      *uint8
+	Status    *uint8
+	FromTime  *time.Time
+	ToTime    *time.Time
 }
 
 type AccountPatch struct {

@@ -14,6 +14,7 @@ type IAccountRepo interface {
 	Save(context.Context, *model.Account) (*model.Account, error)
 	Update(context.Context, *model.AccountPatch) error
 	FindByUsername(context.Context, string) (*model.Account, error)
+	Count(context.Context, *model.AccountFilter) (int64, error)
 	ListAll(context.Context, *model.AccountFilter, hdb.IPaging) ([]*model.Account, error)
 	UsernameExists(context.Context, string) (bool, error)
 	FindById(context.Context, string) (*model.Account, error)
@@ -56,4 +57,14 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccou
 func (uc *AccountUsecase) GetAccount(ctx context.Context, id string) (*model.Account, error) {
 	account, err := uc.repo.FindById(ctx, id)
 	return account, err
+}
+
+func (uc *AccountUsecase) GetList(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error) {
+	accounts, err := uc.repo.ListAll(ctx, filter, page)
+	return accounts, err
+}
+
+func (uc *AccountUsecase) Count(ctx context.Context, filter *model.AccountFilter) (int64, error) {
+	count, err := uc.repo.Count(ctx, filter)
+	return count, err
 }

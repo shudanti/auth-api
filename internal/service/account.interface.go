@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"gitlab.com/wenill/auth-api/internal/model"
+	"gitlab.com/wenill/go-helper/hdb"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 	pb2 "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
 )
@@ -13,6 +14,8 @@ type IAccountUsecase interface {
 	Login(ctx context.Context, g *model.Account) (*model.Account, error)
 	GetAccount(ctx context.Context, id string) (*model.Account, error)
 	Write(ctx context.Context, g *model.Account) (*model.Account, error)
+	Count(ctx context.Context, filter *model.AccountFilter) (int64, error)
+	GetList(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error)
 }
 
 type IOAuthUsecase interface {

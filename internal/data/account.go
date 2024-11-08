@@ -10,8 +10,10 @@ import (
 	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/util/uvar"
+	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 	"time"
 )
 
@@ -127,15 +129,58 @@ func (r *AccountRepo) FindById(ctx context.Context, id string) (*model.Account, 
 	return model.EntityToAccountDto(&acc), nil
 }
 
+func (r *AccountRepo) Count(ctx context.Context, filter *model.AccountFilter) (int64, error) {
+	accFilter, err := r.getFilter(filter)
+	if err != nil {
+		return 0, err
+	}
+	count, err := hdb.Count(ctx, r.log, r.slaveCollection(), accFilter)
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
 func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error) {
 	var accounts []*entity.Account
+	accFilter, err := r.getFilter(filter)
+	if err != nil {
+		return nil, err
+	}
+
+	projection := options.Find().SetProjection(bson.D{
+		{"password", 0},
+	})
+	err = hdb.GetList(ctx, r.log, r.slaveCollection(), &accounts, accFilter, page, projection)
+
+	if err != nil {
+		return nil, err
+	}
+	return uvar.ConvertList(accounts, model.EntityToAccountDto), nil
+}
+
+func (r *AccountRepo) UsernameExists(ctx context.Context, username string) (bool, error) {
+	filter := map[string]interface{}{"username": username}
+
+	count, err := hdb.Count(ctx, r.log, r.slaveCollection(), filter)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interface{}, error) {
 	accFilter := make(map[string]interface{})
 	if filter == nil {
 		return nil, apierr.NewInternalServer("account patch is nil", "1000")
 	}
 
+	objIds, err := hdb.GetListObjectId(filter.Ids)
+	if err != nil {
+		return nil, err
+	}
 	if filter.Ids != nil {
-		accFilter["_id"] = hdb.QueryIn(filter.Ids)
+		accFilter["_id"] = hdb.QueryIn(objIds)
 	}
 
 	if filter.Name != nil {
@@ -160,20 +205,17 @@ func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, 
 		accFilter["status"] = *filter.Status
 	}
 
-	err := hdb.GetList(ctx, r.log, r.slaveCollection(), accounts, accFilter, page)
-
-	if err != nil {
-		return nil, err
+	createdAtFilter := make(map[string]interface{})
+	if filter.FromTime != nil {
+		createdAtFilter["$gte"] = *filter.FromTime
 	}
-	return uvar.ConvertList(accounts, model.EntityToAccountDto), nil
-}
 
-func (r *AccountRepo) UsernameExists(ctx context.Context, username string) (bool, error) {
-	filter := map[string]interface{}{"username": username}
-
-	count, err := hdb.Count(ctx, r.log, r.slaveCollection(), filter)
-	if err != nil {
-		return false, err
+	if filter.ToTime != nil {
+		createdAtFilter["lte"] = *filter.ToTime
 	}
-	return count > 0, nil
+
+	if len(createdAtFilter) > 0 {
+		accFilter["created_at"] = createdAtFilter
+	}
+	return accFilter, nil
 }

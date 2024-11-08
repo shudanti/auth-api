@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
+	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hclaims"
 	"gitlab.com/wenill/go-helper/util/utime"
 	"gitlab.com/wenill/go-helper/util/uvar"
@@ -62,7 +63,33 @@ func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountReque
 }
 
 func (s *AccountService) ListAccount(ctx context.Context, req *pb.ListAccountRequest) (*pb.ListAccountReply, error) {
-	return &pb.ListAccountReply{}, nil
+	filter := &model.AccountFilter{
+		Ids:       req.Ids,
+		Name:      req.Name,
+		Username:  req.Username,
+		Usernames: req.Usernames,
+		Email:     req.Email,
+		Kind:      uvar.ConvertPtr[uint8](req.Kind),
+		Plan:      uvar.ConvertPtr[uint8](req.Plan),
+		Status:    uvar.ConvertPtr[uint8](req.Status),
+		FromTime:  utime.TimeStampToTimePtr(req.FromTime),
+		ToTime:    utime.TimeStampToTimePtr(req.ToTime),
+	}
+
+	count, err := s.uc.Count(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+
+	list, err := s.uc.GetList(ctx, filter, req.P)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.ListAccountReply{
+		Items: uvar.ConvertList(list, s.toAccountPb),
+		Total: count,
+	}, nil
 }
 
 func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest) (*pb.AccountMeReply, error) {
@@ -85,4 +112,15 @@ func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
 		},
 	}, nil
+}
+
+func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_Data {
+	return &pb.ListAccountReply_Data{
+		Id:        dto.ID,
+		Username:  dto.Username,
+		Name:      dto.Name,
+		Email:     uvar.Value(dto.Email),
+		Kind:      int32(dto.Kind),
+		CreatedAt: utime.TimeToTimeStamp(dto.CreatedAt),
+	}
 }
