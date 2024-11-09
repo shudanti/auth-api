@@ -39,14 +39,12 @@ func (s *AccountService) DeleteAccount(ctx context.Context, req *pb.DeleteAccoun
 }
 
 func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountRequest) (*pb.GetAccountReply, error) {
-	//_, err := nlclaims.GetRequireClaims(ctx)
-	//
-	//if err != nil {
-	//	return nil, err
-	//}
-	s.uc.GetAccount(ctx, req.Id)
-	account, err := s.uc.GetAccount(ctx, req.Id)
+	_, err := hclaims.GetRequireClaims(ctx)
+	if err != nil {
+		return nil, err
+	}
 
+	account, err := s.uc.GetAccount(ctx, req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -63,6 +61,11 @@ func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountReque
 }
 
 func (s *AccountService) ListAccount(ctx context.Context, req *pb.ListAccountRequest) (*pb.ListAccountReply, error) {
+	_, err := hclaims.GetRequireClaims(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	filter := &model.AccountFilter{
 		Ids:       req.Ids,
 		Name:      req.Name,

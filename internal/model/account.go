@@ -12,6 +12,7 @@ type Account struct {
 	Username  string     `json:"username"`
 	Password  string     `json:"password"`
 	Email     *string    `json:"email,omitempty"`
+	Phone     *string    `json:"phone,omitempty"`
 	Kind      uint8      `json:"kind"`
 	Plan      uint8      `json:"plan"`
 	Status    uint8      `json:"status"`
@@ -31,6 +32,7 @@ func ToAccountEntity(d *Account) (*entity.Account, error) {
 		Username:  d.Username,
 		Password:  d.Password,
 		Email:     d.Email,
+		Phone:     d.Phone,
 		Kind:      d.Kind,
 		Plan:      d.Plan,
 		Status:    d.Status,
@@ -47,6 +49,7 @@ func EntityToAccountDto(account *entity.Account) *Account {
 		Username:  account.Username,
 		Password:  account.Password,
 		Email:     account.Email,
+		Phone:     account.Phone,
 		Kind:      account.Kind,
 		Plan:      account.Plan,
 		Status:    account.Status,
@@ -62,6 +65,7 @@ type AccountFilter struct {
 	Username  *string
 	Usernames []string
 	Email     *string
+	Phone     *string
 	Kind      *uint8
 	Plan      *uint8
 	Status    *uint8
@@ -75,6 +79,7 @@ type AccountPatch struct {
 	Username  *string
 	Password  *string
 	Email     *string
+	Phone     *string
 	Kind      *uint8
 	Plan      *uint8
 	Status    *uint8

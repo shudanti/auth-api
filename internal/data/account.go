@@ -195,6 +195,9 @@ func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interfa
 	if filter.Email != nil {
 		accFilter["email"] = *filter.Email
 	}
+	if filter.Phone != nil {
+		accFilter["phone"] = *filter.Phone
+	}
 	if filter.Kind != nil {
 		accFilter["kind"] = *filter.Kind
 	}

@@ -30,6 +30,7 @@ func (r *AccountRepo) createIndexes(ctx context.Context) error {
 	indexes := []mongo.IndexModel{
 		hdb.NewUniqueIndex("username"),
 		hdb.NewUniqueNullableIndex("email"),
+		hdb.NewUniqueNullableIndex("phone"),
 	}
 
 	idx, err := r.mainCollection().Indexes().CreateMany(ctx, indexes)
