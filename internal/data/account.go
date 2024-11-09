@@ -45,6 +45,8 @@ func (r *AccountRepo) slaveCollection() *mongo.Collection {
 }
 
 func (r *AccountRepo) Save(ctx context.Context, g *model.Account) (*model.Account, error) {
+	g.UpdatedAt = time.Now().UTC()
+	g.CreatedAt = time.Now().UTC()
 	account, err := model.ToAccountEntity(g)
 	if err != nil {
 		return nil, err
@@ -91,7 +93,7 @@ func (r *AccountRepo) Update(ctx context.Context, in *model.AccountPatch) error 
 		return nil
 	}
 
-	patch["updated_at"] = time.Now()
+	patch["updated_at"] = time.Now().UTC()
 
 	objID, err := primitive.ObjectIDFromHex(in.Id)
 	if err != nil {
