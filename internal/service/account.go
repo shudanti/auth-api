@@ -51,6 +51,7 @@ func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountReque
 
 	return &pb.GetAccountReply{
 		Data: &pb.GetAccountReply_Data{
+			Id:        account.ID,
 			Username:  account.Username,
 			Name:      account.Name,
 			Email:     uvar.Value(account.Email),
