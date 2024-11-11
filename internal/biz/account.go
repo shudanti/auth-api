@@ -68,3 +68,8 @@ func (uc *AccountUsecase) Count(ctx context.Context, filter *model.AccountFilter
 	count, err := uc.repo.Count(ctx, filter)
 	return count, err
 }
+
+func (uc *AccountUsecase) Update(ctx context.Context, patch *model.AccountPatch) error {
+	err := uc.repo.Update(ctx, patch)
+	return err
+}

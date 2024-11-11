@@ -101,7 +101,14 @@ func (r *AccountRepo) Update(ctx context.Context, in *model.AccountPatch) error 
 	}
 
 	filter := map[string]interface{}{"_id": objID}
-	_, err = hdb.Update(ctx, r.log, r.mainCollection(), filter, patch)
+	ret, err := hdb.Update(ctx, r.log, r.mainCollection(), filter, patch)
+	if err != nil {
+		return err
+	}
+
+	if ret.MatchedCount == 0 {
+		return apierr.NewNotFound("Account not found", "1003")
+	}
 	return err
 }
 

@@ -16,6 +16,7 @@ type IAccountUsecase interface {
 	Write(ctx context.Context, g *model.Account) (*model.Account, error)
 	Count(ctx context.Context, filter *model.AccountFilter) (int64, error)
 	GetList(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error)
+	Update(ctx context.Context, patch *model.AccountPatch) error
 }
 
 type IOAuthUsecase interface {

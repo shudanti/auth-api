@@ -9,6 +9,7 @@ import (
 	"gitlab.com/wenill/go-helper/util/utime"
 	"gitlab.com/wenill/go-helper/util/uvar"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type AccountService struct {
@@ -31,8 +32,27 @@ func (s *AccountService) CreateAccount(ctx context.Context, req *pb.CreateAccoun
 
 	return ret, nil
 }
-func (s *AccountService) UpdateAccount(ctx context.Context, req *pb.UpdateAccountRequest) (*pb.UpdateAccountReply, error) {
-	return &pb.UpdateAccountReply{}, nil
+func (s *AccountService) UpdateAccount(ctx context.Context, req *pb.UpdateAccountRequest) (*emptypb.Empty, error) {
+	_, err := hclaims.GetRequireClaims(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.uc.Update(ctx, &model.AccountPatch{
+		Id:       req.Id,
+		Name:     req.Name,
+		Username: req.Username,
+		Email:    req.Email,
+		Phone:    req.Phone,
+		Kind:     uvar.ConvertPtr[uint8](req.Kind),
+		Plan:     uvar.ConvertPtr[uint8](req.Plan),
+		Status:   uvar.ConvertPtr[uint8](req.Status),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
 }
 func (s *AccountService) DeleteAccount(ctx context.Context, req *pb.DeleteAccountRequest) (*pb.DeleteAccountReply, error) {
 	return &pb.DeleteAccountReply{}, nil
