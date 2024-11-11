@@ -36,7 +36,7 @@ func NewHTTPServer(c *conf.Server,
 		),
 		http.Filter(handlers.CORS(
 			handlers.AllowedHeaders([]string{"Content-Type", "Authorization", "X-Requested-With"}),
-			handlers.AllowedMethods([]string{"GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"}),
+			handlers.AllowedMethods([]string{"GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH"}),
 			handlers.AllowedOrigins([]string{"*"}),
 		)),
 	}
