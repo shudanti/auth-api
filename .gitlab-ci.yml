@@ -49,4 +49,4 @@ build-job-develop:
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
   variables:
-    SUFFIX: "develop"
+    SUFFIX: "-develop"
