@@ -12,9 +12,9 @@ type Account struct {
 	Password  string             `bson:"password"`
 	Email     *string            `bson:"email,omitempty"`
 	Phone     *string            `bson:"phone,omitempty"`
-	Kind      uint8              `bson:"kind"`
-	Plan      uint8              `bson:"plan"`
-	Status    uint8              `bson:"status"`
+	Kind      int32              `bson:"kind"`
+	Plan      int32              `bson:"plan"`
+	Status    int32              `bson:"status"`
 	CreatedAt time.Time          `bson:"created_at"`
 	UpdatedAt time.Time          `bson:"updated_at"`
 	DeletedAt *time.Time         `bson:"deleted_at"`

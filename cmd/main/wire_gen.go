@@ -28,19 +28,20 @@ import (
 
 // wireApp init kratos application.
 func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, clients *conf.Clients, logger log.Logger) (*kratos.App, func(), error) {
-	iMessageClient, cleanup, err := data.NewMessageClient(confData)
+	healthUsecase := health.NewHealthUsecase(logger, config)
+	healthService := service.NewHealthService(healthUsecase, logger, config)
+	dataData, cleanup, err := data.NewData(confData, config, logger)
 	if err != nil {
 		return nil, nil, err
 	}
-	tracerProvider := client.NewTracer(config)
-	dataData, cleanup2, err := data.NewData(confData, config, logger)
+	accountRepo := data.NewAccountRepo(dataData, logger, config)
+	iMessageClient, cleanup2, err := data.NewMessageClient(confData)
 	if err != nil {
 		cleanup()
 		return nil, nil, err
 	}
-	accountRepo := data.NewAccountRepo(dataData, logger, config)
-	accountUsecase := biz.NewAccountUsecase(accountRepo, logger, config)
-	oAuthUsecase := biz.NewOauthUsecase(accountRepo, accountUsecase, logger, config)
+	tracerProvider := client.NewTracer(config)
+	oAuthUsecase := biz.NewOauthUsecase(accountRepo, logger, config)
 	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
 	iOauthService, cleanup3, err := client.NewBaseAuthService(logger, config, oauthService)
 	if err != nil {
@@ -55,9 +56,8 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		cleanup()
 		return nil, nil, err
 	}
-	sampleProduce := produce.NewSampleProduce(iMessageClient, logger, tracerProvider, iSystemInfo)
-	healthUsecase := health.NewHealthUsecase(logger, config, sampleProduce)
-	healthService := service.NewHealthService(healthUsecase, logger, config)
+	accountProduce := produce.NewAccountProduce(iMessageClient, logger, tracerProvider, iSystemInfo)
+	accountUsecase := biz.NewAccountUsecase(accountRepo, accountProduce, logger, config)
 	accountService := service.NewAccountService(accountUsecase, logger, config)
 	grpcServer := server.NewGRPCServer(confServer, healthService, config, accountService, oauthService, iOauthService, logger)
 	httpServer := server.NewHTTPServer(confServer, healthService, config, accountService, oauthService, iOauthService, logger)

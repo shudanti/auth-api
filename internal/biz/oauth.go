@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
+	"fmt"
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/spf13/cast"
@@ -13,44 +14,37 @@ import (
 	"gitlab.com/wenill/go-helper/hscope"
 	"gitlab.com/wenill/go-helper/htoken"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
+	"golang.org/x/crypto/bcrypt"
 	"time"
 )
-
-type ILoginUC interface {
-	Login(ctx context.Context, g *model.Account) (*model.Account, error)
-	Write(ctx context.Context, g *model.Account) (*model.Account, error)
-}
 
 type OAuthUsecase struct {
 	repo       IAccountRepo
 	log        hlog.ILogHelper
 	cf         *conf.Config
-	accountUc  ILoginUC
 	publicKey  ed25519.PublicKey
 	privateKey ed25519.PrivateKey
 }
 
 func NewOauthUsecase(
 	repo IAccountRepo,
-	accountUc ILoginUC,
 	logger log.Logger,
 	cf *conf.Config,
 ) *OAuthUsecase {
 	return &OAuthUsecase{
-		repo:      repo,
-		log:       log.NewHelper(log.With(logger, "biz", "oauth")),
-		cf:        cf,
-		accountUc: accountUc,
+		repo: repo,
+		log:  log.NewHelper(log.With(logger, "biz", "oauth")),
+		cf:   cf,
 	}
 }
 
 func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTokenRequest) (*pb.GetAccessTokenReply, error) {
 	kind := cast.ToUint8(1)
 
-	acc, err := uc.accountUc.Login(ctx, &model.Account{
+	acc, err := uc.Login(ctx, &model.Account{
 		Username: req.GetClientId(),
 		Password: req.GetClientSecret(),
-		Kind:     kind,
+		Kind:     int32(kind),
 	})
 	if err != nil {
 		return nil, err
@@ -168,4 +162,25 @@ func (uc *OAuthUsecase) GenerateNewAuthKeyPair(_ context.Context) (ed25519.Publi
 	}
 
 	return publicKey, privateKey, nil
+}
+
+func (uc *OAuthUsecase) Login(ctx context.Context, g *model.Account) (*model.Account, error) {
+	account, err := uc.repo.FindByUsername(ctx, g.Username)
+	if err != nil {
+		if err.Error() == "record not found" {
+			return nil, fmt.Errorf("username not exists")
+		} else {
+			return nil, fmt.Errorf("find user error")
+		}
+	}
+
+	password := []byte(g.Password)
+	storedPassword := []byte(account.Password)
+	err = bcrypt.CompareHashAndPassword(storedPassword, password)
+	if err != nil {
+		return nil, fmt.Errorf("password not match")
+	}
+
+	uc.log.WithContext(ctx).Infow("login_success", account.Username)
+	return account, nil
 }

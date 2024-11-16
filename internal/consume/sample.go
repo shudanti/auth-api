@@ -40,21 +40,21 @@ func NewSampleConsumes(
 
 func (s *SampleConsumes) NewPongConsume() hmbroker.IConsumer {
 	sc := &hmbroker.StreamConfig{
-		Name:      "WENILL-LAYOUT-API",
+		Name:      "WENILL-AUTH-API",
 		Retention: hmbroker.InterestPolicy,
 		Subjects:  []string{"wenill-auth-api.>"},
 	}
 
 	cc := &hmbroker.ConsumerConfig{
 		Durable:       "wenill-auth-api-consumer",
-		FilterSubject: "wenill-auth-api.>",
+		FilterSubject: "wenill-auth-api.ping>",
 		MaxDeliver:    3,
 	}
 
 	cons := hmbroker.NewConsumer(
 		s.msgClient, sc, cc,
 		s.uc.MessageCheckPong,
-		hmiddleware.DefaultConsMiddlewares(hmiddleware.ConsumerNoDelivery(s.log))...,
+		hmiddleware.DefaultConsMiddlewares(hmiddleware.ConsumerRedeliveryOn(s.log))...,
 	)
 	return cons
 }

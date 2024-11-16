@@ -6,7 +6,7 @@ type AccessTokenClaims struct {
 	ID       uint64 `json:"id"`
 	Name     string `json:"name"`
 	Username string `json:"username"`
-	Kind     uint8  `json:"kind"`
+	Kind     int32  `json:"kind"`
 
 	jwt.StandardClaims
 }

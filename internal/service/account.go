@@ -9,6 +9,7 @@ import (
 	"gitlab.com/wenill/go-helper/util/utime"
 	"gitlab.com/wenill/go-helper/util/uvar"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
+	"gitlab.com/wenill/protobuf-go/pb/enums"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -44,9 +45,9 @@ func (s *AccountService) UpdateAccount(ctx context.Context, req *pb.UpdateAccoun
 		Username: req.Username,
 		Email:    req.Email,
 		Phone:    req.Phone,
-		Kind:     uvar.ConvertPtr[uint8](req.Kind),
-		Plan:     uvar.ConvertPtr[uint8](req.Plan),
-		Status:   uvar.ConvertPtr[uint8](req.Status),
+		Kind:     (*int32)(req.Kind),
+		Plan:     (*int32)(req.Plan),
+		Status:   (*int32)(req.Status),
 	})
 	if err != nil {
 		return nil, err
@@ -75,7 +76,7 @@ func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountReque
 			Username:  account.Username,
 			Name:      account.Name,
 			Email:     uvar.Value(account.Email),
-			Kind:      int32(account.Kind),
+			Kind:      enums.UserKind(account.Kind),
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
 		},
 	}, nil
@@ -93,9 +94,9 @@ func (s *AccountService) ListAccount(ctx context.Context, req *pb.ListAccountReq
 		Username:  req.Username,
 		Usernames: req.Usernames,
 		Email:     req.Email,
-		Kind:      uvar.ConvertPtr[uint8](req.Kind),
-		Plan:      uvar.ConvertPtr[uint8](req.Plan),
-		Status:    uvar.ConvertPtr[uint8](req.Status),
+		Kind:      (*int32)(req.Kind),
+		Plan:      (*int32)(req.Plan),
+		Status:    (*int32)(req.Status),
 		FromTime:  utime.TimeStampToTimePtr(req.FromTime),
 		ToTime:    utime.TimeStampToTimePtr(req.ToTime),
 	}
@@ -132,7 +133,7 @@ func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest
 			Username:  account.Username,
 			Name:      account.Name,
 			Email:     uvar.Value(account.Email),
-			Kind:      int32(account.Kind),
+			Kind:      enums.UserKind(account.Kind),
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
 		},
 	}, nil
@@ -144,7 +145,7 @@ func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_Da
 		Username:  dto.Username,
 		Name:      dto.Name,
 		Email:     uvar.Value(dto.Email),
-		Kind:      int32(dto.Kind),
+		Kind:      enums.UserKind(dto.Kind),
 		CreatedAt: utime.TimeToTimeStamp(dto.CreatedAt),
 	}
 }

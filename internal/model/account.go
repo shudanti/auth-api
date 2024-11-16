@@ -13,9 +13,9 @@ type Account struct {
 	Password  string     `json:"password"`
 	Email     *string    `json:"email,omitempty"`
 	Phone     *string    `json:"phone,omitempty"`
-	Kind      uint8      `json:"kind"`
-	Plan      uint8      `json:"plan"`
-	Status    uint8      `json:"status"`
+	Kind      int32      `json:"kind"`
+	Plan      int32      `json:"plan"`
+	Status    int32      `json:"status"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at"`
@@ -66,9 +66,9 @@ type AccountFilter struct {
 	Usernames []string
 	Email     *string
 	Phone     *string
-	Kind      *uint8
-	Plan      *uint8
-	Status    *uint8
+	Kind      *int32
+	Plan      *int32
+	Status    *int32
 	FromTime  *time.Time
 	ToTime    *time.Time
 }
@@ -80,9 +80,9 @@ type AccountPatch struct {
 	Password  *string
 	Email     *string
 	Phone     *string
-	Kind      *uint8
-	Plan      *uint8
-	Status    *uint8
+	Kind      *int32
+	Plan      *int32
+	Status    *int32
 	CreatedAt *time.Time
 	UpdatedAt *time.Time
 	DeletedAt *time.Time

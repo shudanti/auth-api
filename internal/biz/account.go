@@ -10,6 +10,10 @@ import (
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 )
 
+type IAccountProducer interface {
+	PublishAccountCreated(ctx context.Context, in *model.Account) error
+}
+
 type IAccountRepo interface {
 	Save(context.Context, *model.Account) (*model.Account, error)
 	Update(context.Context, *model.AccountPatch) error
@@ -21,20 +25,23 @@ type IAccountRepo interface {
 }
 
 type AccountUsecase struct {
-	repo IAccountRepo
-	log  hlog.ILogHelper
-	cf   *conf.Config
+	repo     IAccountRepo
+	producer IAccountProducer
+	log      hlog.ILogHelper
+	cf       *conf.Config
 }
 
 func NewAccountUsecase(
 	repo IAccountRepo,
+	producer IAccountProducer,
 	logger log.Logger,
 	cf *conf.Config,
 ) *AccountUsecase {
 	return &AccountUsecase{
-		repo: repo,
-		log:  log.NewHelper(log.With(logger, "biz", "account")),
-		cf:   cf,
+		repo:     repo,
+		producer: producer,
+		log:      log.NewHelper(log.With(logger, "biz", "account")),
+		cf:       cf,
 	}
 }
 
@@ -43,8 +50,13 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccou
 		Name:     req.Username,
 		Username: req.Username,
 		Password: req.Password,
-		Kind:     1,
+		Kind:     int32(req.GetKind()),
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	err = uc.producer.PublishAccountCreated(ctx, acc)
 	if err != nil {
 		return nil, err
 	}

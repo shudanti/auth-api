@@ -11,7 +11,6 @@ import (
 
 type IAccountUsecase interface {
 	CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountReply, error)
-	Login(ctx context.Context, g *model.Account) (*model.Account, error)
 	GetAccount(ctx context.Context, id string) (*model.Account, error)
 	Write(ctx context.Context, g *model.Account) (*model.Account, error)
 	Count(ctx context.Context, filter *model.AccountFilter) (int64, error)

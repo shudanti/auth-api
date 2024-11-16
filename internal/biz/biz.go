@@ -16,7 +16,6 @@ var ProviderSet = wire.NewSet(
 	wire.Bind(new(service.IAccountUsecase), new(*AccountUsecase)),
 	NewOauthUsecase,
 	wire.Bind(new(service.IOAuthUsecase), new(*OAuthUsecase)),
-	wire.Bind(new(ILoginUC), new(*AccountUsecase)),
 )
 
 var _ service.IAccountUsecase = (*AccountUsecase)(nil)

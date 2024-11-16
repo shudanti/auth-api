@@ -35,24 +35,3 @@ func (uc *AccountUsecase) Write(ctx context.Context, g *model.Account) (*model.A
 	}
 	return uc.repo.Save(ctx, g)
 }
-
-func (uc *AccountUsecase) Login(ctx context.Context, g *model.Account) (*model.Account, error) {
-	account, err := uc.repo.FindByUsername(ctx, g.Username)
-	if err != nil {
-		if err.Error() == "record not found" {
-			return nil, fmt.Errorf("username not exists")
-		} else {
-			return nil, fmt.Errorf("find user error")
-		}
-	}
-
-	password := []byte(g.Password)
-	storedPassword := []byte(account.Password)
-	err = bcrypt.CompareHashAndPassword(storedPassword, password)
-	if err != nil {
-		return nil, fmt.Errorf("password not match")
-	}
-
-	uc.log.WithContext(ctx).Infow("login_success", account.Username)
-	return account, nil
-}

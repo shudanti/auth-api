@@ -12,25 +12,18 @@ import (
 	"time"
 )
 
-type IHealthProducer interface {
-	PublishTest(ctx context.Context, in *pb.HealthCheckMessage_Data) error
-}
-
 type HealthUsecase struct {
-	log      hlog.ILogHelper
-	producer IHealthProducer
-	cf       *conf.Config
+	log hlog.ILogHelper
+	cf  *conf.Config
 }
 
 func NewHealthUsecase(
 	logger log.Logger,
 	cf *conf.Config,
-	producer IHealthProducer,
 ) *HealthUsecase {
 	return &HealthUsecase{
-		log:      log.NewHelper(log.With(logger, "biz", "health")),
-		cf:       cf,
-		producer: producer,
+		log: log.NewHelper(log.With(logger, "biz", "health")),
+		cf:  cf,
 	}
 }
 
@@ -39,13 +32,6 @@ func (uc *HealthUsecase) HealthCheck(ctx context.Context, req *pb.HealthCheckReq
 	return &pb.HealthCheckReply{
 		Message: strconv.FormatInt(time.Now().UnixMicro(), 10),
 	}, nil
-}
-
-func (uc *HealthUsecase) messageCheckPing(ctx context.Context) error {
-	uc.log.WithContext(ctx).Info("ping")
-	return uc.producer.PublishTest(ctx, &pb.HealthCheckMessage_Data{
-		Message: "pong",
-	})
 }
 
 func (uc *HealthUsecase) MessageCheckPong(ctx context.Context, msg hmbroker.IConsumerMsg) error {
