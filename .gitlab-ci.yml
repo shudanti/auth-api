@@ -34,7 +34,7 @@ stages:          # List of stages for jobs, and their order of execution
     - echo "Compiling the code..."
     - docker context create mybuilder
     - docker buildx create mybuilder --use
-    - docker buildx build --platform=linux/amd64,linux/arm64 -t $REGISTRY/$REPO$SUFFIX:$CI_PIPELINE_IID . --build-arg GIT_TOKEN=$GIT_TOKEN --push
+    - docker buildx build --platform=linux/amd64,linux/arm64 -t $REGISTRY/$REPO/$SUFFIX:$CI_PIPELINE_IID . --build-arg GIT_TOKEN=$GIT_TOKEN --push
     - echo "Push complete."
 
 build-job-master:
