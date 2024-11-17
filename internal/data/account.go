@@ -229,5 +229,6 @@ func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interfa
 	if len(createdAtFilter) > 0 {
 		accFilter["created_at"] = createdAtFilter
 	}
+
 	return accFilter, nil
 }
