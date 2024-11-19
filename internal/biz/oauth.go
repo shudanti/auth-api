@@ -167,11 +167,7 @@ func (uc *OAuthUsecase) GenerateNewAuthKeyPair(_ context.Context) (ed25519.Publi
 func (uc *OAuthUsecase) Login(ctx context.Context, g *model.Account) (*model.Account, error) {
 	account, err := uc.repo.FindByUsername(ctx, g.Username)
 	if err != nil {
-		if err.Error() == "record not found" {
-			return nil, fmt.Errorf("username not exists")
-		} else {
-			return nil, fmt.Errorf("find user error")
-		}
+		return nil, err
 	}
 
 	password := []byte(g.Password)
