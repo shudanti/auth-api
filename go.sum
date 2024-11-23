@@ -936,6 +936,8 @@ gitlab.com/wenill/go-helper v0.0.0-20241116044700-b929ed1eb8c8 h1:7TAWUjGqnr7sVe
 gitlab.com/wenill/go-helper v0.0.0-20241116044700-b929ed1eb8c8/go.mod h1:LBgAX71UEt/XqwPdRhjkUv/+GeJvhSaaq6dJaYE8BfY=
 gitlab.com/wenill/protobuf-go v0.0.0-20241116044637-e622cba8d4b9 h1:UbHhX8PHSX9KcGQUMKq4bbs99hiHdbvym+y0pyVAz1I=
 gitlab.com/wenill/protobuf-go v0.0.0-20241116044637-e622cba8d4b9/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
+gitlab.com/wenill/protobuf-go v0.0.0-20241123122306-5ab664f5271c h1:48Zo6JKJaA6Wc7e6FYhlv7RPshL5QqYxUhoIdgB9kM4=
+gitlab.com/wenill/protobuf-go v0.0.0-20241123122306-5ab664f5271c/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
 go.mongodb.org/mongo-driver v1.17.1 h1:Wic5cJIwJgSpBhe3lx3+/RybR5PiYRMpVFgO7cOHyIM=
 go.mongodb.org/mongo-driver v1.17.1/go.mod h1:wwWm/+BuOddhcq3n68LKRmgk2wXzmF6s0SFOa0GINL4=
 go.opencensus.io v0.21.0/go.mod h1:mSImk1erAIZhrmZN+AvHh14ztQfjbGwt4TtuofqLduU=
