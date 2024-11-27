@@ -13,8 +13,8 @@ services:
     volumes:
       - ./configs/:/data/conf
     ports:
-      - '8299:8299'
-      - '9299:9299'
+      - '8202:8202'
+      - '9202:9202'
     logging:
       driver: fluentd
       options:
