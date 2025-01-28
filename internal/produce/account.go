@@ -10,7 +10,7 @@ import (
 	"gitlab.com/wenill/go-helper/hsystem"
 	"gitlab.com/wenill/go-helper/htrace"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/event"
-	"gitlab.com/wenill/protobuf-go/pb/enums"
+	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 	"go.opentelemetry.io/otel/trace"
 	"strings"
 )
@@ -46,12 +46,12 @@ func (p *AccountProduce) PublishAccountCreated(ctx context.Context, in *model.Ac
 		Header: hmbroker.NewSimpleEventHeader(p.sysInfo.GetUserID()),
 		Data: &pb.AccountPublishMessage_Data{
 			Id:     in.ID,
-			Status: enums.AccountStatus(in.Status),
+			Status: enumsc.AccountStatus(in.Status),
 		},
 	}
 	key := strings.ToLower(fmt.Sprintf("wenill-auth-api.account-create.%s.%s",
-		enums.UserKind(in.Kind).String(),
-		enums.Plan(in.Plan).String(),
+		enumsc.UserKind(in.Kind).String(),
+		enumsc.Plan(in.Plan).String(),
 	))
 
 	go func() {

@@ -9,7 +9,7 @@ import (
 	"gitlab.com/wenill/go-helper/util/utime"
 	"gitlab.com/wenill/go-helper/util/uvar"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
-	"gitlab.com/wenill/protobuf-go/pb/enums"
+	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -76,7 +76,7 @@ func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountReque
 			Username:  account.Username,
 			Name:      account.Name,
 			Email:     uvar.Value(account.Email),
-			Kind:      enums.UserKind(account.Kind),
+			Kind:      enumsc.UserKind(account.Kind),
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
 		},
 	}, nil
@@ -112,8 +112,10 @@ func (s *AccountService) ListAccount(ctx context.Context, req *pb.ListAccountReq
 	}
 
 	return &pb.ListAccountReply{
-		Items: uvar.ConvertList(list, s.toAccountPb),
-		Total: count,
+		Data: &pb.ListAccountReply_Data{
+			Items: uvar.ConvertList(list, s.toAccountPb),
+			Total: count,
+		},
 	}, nil
 }
 
@@ -133,19 +135,19 @@ func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest
 			Username:  account.Username,
 			Name:      account.Name,
 			Email:     uvar.Value(account.Email),
-			Kind:      enums.UserKind(account.Kind),
+			Kind:      enumsc.UserKind(account.Kind),
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
 		},
 	}, nil
 }
 
-func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_Data {
-	return &pb.ListAccountReply_Data{
+func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_Item {
+	return &pb.ListAccountReply_Item{
 		Id:        dto.ID,
 		Username:  dto.Username,
 		Name:      dto.Name,
 		Email:     uvar.Value(dto.Email),
-		Kind:      enums.UserKind(dto.Kind),
+		Kind:      enumsc.UserKind(dto.Kind),
 		CreatedAt: utime.TimeToTimeStamp(dto.CreatedAt),
 	}
 }

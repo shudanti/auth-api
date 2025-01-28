@@ -22,7 +22,7 @@ type Account struct {
 }
 
 func ToAccountEntity(d *Account) (*entity.Account, error) {
-	hex, err := hdb.GetObjectId(d.ID)
+	hex, err := hdb.GetObjectIdStrict(d.ID)
 	if err != nil {
 		return nil, err
 	}
