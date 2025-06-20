@@ -62,7 +62,9 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccou
 	}
 
 	return &pb.CreateAccountReply{
-		Message: "Created " + acc.Username,
+		Data: &pb.CreateAccountReply_Data{
+			Message: "Created " + acc.Username,
+		},
 	}, err
 }
 
