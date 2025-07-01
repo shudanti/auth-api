@@ -33,6 +33,16 @@ func (s *AccountService) CreateAccount(ctx context.Context, req *pb.CreateAccoun
 
 	return ret, nil
 }
+
+func (s *AccountService) CreateMemberAccount(ctx context.Context, req *pb.CreateMemberAccountRequest) (*pb.CreateAccountReply, error) {
+	ret, err := s.uc.CreateMemberAccount(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return ret, nil
+}
+
 func (s *AccountService) UpdateAccount(ctx context.Context, req *pb.UpdateAccountRequest) (*emptypb.Empty, error) {
 	_, err := hclaims.GetRequireClaims(ctx)
 	if err != nil {
@@ -55,6 +65,7 @@ func (s *AccountService) UpdateAccount(ctx context.Context, req *pb.UpdateAccoun
 
 	return &emptypb.Empty{}, nil
 }
+
 func (s *AccountService) DeleteAccount(ctx context.Context, req *pb.DeleteAccountRequest) (*pb.DeleteAccountReply, error) {
 	return &pb.DeleteAccountReply{}, nil
 }
@@ -75,7 +86,7 @@ func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountReque
 			Id:        account.ID,
 			Username:  account.Username,
 			Name:      account.Name,
-			Email:     uvar.Value(account.Email),
+			Email:     account.Email,
 			Kind:      enumsc.UserKind(account.Kind),
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
 		},
@@ -132,7 +143,7 @@ func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest
 	return &pb.AccountMeReply{
 		Data: &pb.AccountMeReply_Data{
 			Id:        account.ID,
-			Username:  account.Username,
+			Username:  uvar.Value(account.Username),
 			Name:      account.Name,
 			Email:     uvar.Value(account.Email),
 			Kind:      enumsc.UserKind(account.Kind),
@@ -144,7 +155,7 @@ func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest
 func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_Item {
 	return &pb.ListAccountReply_Item{
 		Id:        dto.ID,
-		Username:  dto.Username,
+		Username:  uvar.Value(dto.Username),
 		Name:      dto.Name,
 		Email:     uvar.Value(dto.Email),
 		Kind:      enumsc.UserKind(dto.Kind),
