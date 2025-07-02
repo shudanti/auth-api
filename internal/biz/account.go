@@ -7,6 +7,7 @@ import (
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
+	"gitlab.com/wenill/go-helper/util/uvar"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 )
 
@@ -48,7 +49,7 @@ func NewAccountUsecase(
 func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountReply, error) {
 	acc, err := uc.Create(ctx, &model.Account{
 		Name:     req.Username,
-		Username: req.Username,
+		Username: uvar.Ptr(req.Username),
 		Password: req.Password,
 		Kind:     int32(req.GetKind()),
 	})
@@ -63,7 +64,30 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccou
 
 	return &pb.CreateAccountReply{
 		Data: &pb.CreateAccountReply_Data{
-			Message: "Created " + acc.Username,
+			Message: "Created account",
+		},
+	}, err
+}
+
+func (uc *AccountUsecase) CreateMemberAccount(ctx context.Context, req *pb.CreateMemberAccountRequest) (*pb.CreateAccountReply, error) {
+	acc, err := uc.Create(ctx, &model.Account{
+		Name:     req.Name,
+		Phone:    uvar.Ptr(req.Phone),
+		Password: req.Password,
+		Kind:     int32(req.GetKind()),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	err = uc.producer.PublishAccountCreated(ctx, acc)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.CreateAccountReply{
+		Data: &pb.CreateAccountReply_Data{
+			Message: "Created account",
 		},
 	}, err
 }

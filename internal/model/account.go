@@ -11,8 +11,8 @@ type Account struct {
 	Name      string     `json:"name"`
 	Username  string     `json:"username"`
 	Password  string     `json:"password"`
-	Email     *string    `json:"email,omitempty"`
-	Phone     *string    `json:"phone,omitempty"`
+	Email     string     `json:"email,omitempty"`
+	Phone     string     `json:"phone,omitempty"`
 	Kind      int32      `json:"kind"`
 	Plan      int32      `json:"plan"`
 	Status    int32      `json:"status"`
