@@ -150,6 +150,18 @@ func (r *AccountRepo) Count(ctx context.Context, filter *model.AccountFilter) (i
 	return count, nil
 }
 
+func (r *AccountRepo) CountOr(ctx context.Context, filter *model.AccountFilter) (int64, error) {
+	accFilter, err := r.getFilterOr(filter)
+	if err != nil {
+		return 0, err
+	}
+	count, err := hdb.Count(ctx, r.log, r.slaveCollection(), accFilter)
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
 func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error) {
 	var accounts []*entity.Account
 	accFilter, err := r.getFilter(filter)
@@ -216,6 +228,15 @@ func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interfa
 	if filter.Status != nil {
 		accFilter["status"] = *filter.Status
 	}
+	if filter.UsernameKindKey != nil {
+		accFilter["username_kind_key"] = *filter.UsernameKindKey
+	}
+	if filter.EmailKindKey != nil {
+		accFilter["email_kind_key"] = *filter.EmailKindKey
+	}
+	if filter.PhoneKindKey != nil {
+		accFilter["phone_kind_key"] = *filter.PhoneKindKey
+	}
 
 	createdAtFilter := make(map[string]interface{})
 	if filter.FromTime != nil {
@@ -231,4 +252,16 @@ func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interfa
 	}
 
 	return accFilter, nil
+}
+
+func (r *AccountRepo) getFilterOr(filter *model.AccountFilter) (map[string]interface{}, error) {
+	andFilter, err := r.getFilter(filter)
+	if err != nil {
+		return nil, err
+	}
+	orFilter := map[string]interface{}{
+		"$or": andFilter,
+	}
+
+	return orFilter, nil
 }

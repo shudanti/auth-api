@@ -7,7 +7,6 @@ import (
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
-	"gitlab.com/wenill/go-helper/util/uvar"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 )
 
@@ -49,7 +48,7 @@ func NewAccountUsecase(
 func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountReply, error) {
 	acc, err := uc.Create(ctx, &model.Account{
 		Name:     req.Username,
-		Username: uvar.Ptr(req.Username),
+		Username: req.Username,
 		Password: req.Password,
 		Kind:     int32(req.GetKind()),
 	})
@@ -72,7 +71,8 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccou
 func (uc *AccountUsecase) CreateMemberAccount(ctx context.Context, req *pb.CreateMemberAccountRequest) (*pb.CreateAccountReply, error) {
 	acc, err := uc.Create(ctx, &model.Account{
 		Name:     req.Name,
-		Phone:    uvar.Ptr(req.Phone),
+		Phone:    req.Phone,
+		Email:    req.Email,
 		Password: req.Password,
 		Kind:     int32(req.GetKind()),
 	})

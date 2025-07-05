@@ -1,6 +1,7 @@
 package model
 
 import (
+	"fmt"
 	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/go-helper/hdb"
 	"time"
@@ -26,19 +27,39 @@ func ToAccountEntity(d *Account) (*entity.Account, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	var (
+		usernameKindKey = ""
+		emailKindKey    = ""
+		phoneKindKey    = ""
+	)
+
+	if d.Username != "" {
+		usernameKindKey = fmt.Sprintf("%s_%d", d.Username, d.Kind)
+	}
+	if d.Email != "" {
+		emailKindKey = fmt.Sprintf("%s_%d", d.Email, d.Kind)
+	}
+	if d.Phone != "" {
+		phoneKindKey = fmt.Sprintf("%s_%d", d.Phone, d.Kind)
+	}
+
 	return &entity.Account{
-		ID:        hex,
-		Name:      d.Name,
-		Username:  d.Username,
-		Password:  d.Password,
-		Email:     d.Email,
-		Phone:     d.Phone,
-		Kind:      d.Kind,
-		Plan:      d.Plan,
-		Status:    d.Status,
-		CreatedAt: d.CreatedAt,
-		UpdatedAt: d.UpdatedAt,
-		DeletedAt: d.DeletedAt,
+		ID:              hex,
+		Name:            d.Name,
+		Username:        d.Username,
+		Password:        d.Password,
+		Email:           d.Email,
+		Phone:           d.Phone,
+		Kind:            d.Kind,
+		Plan:            d.Plan,
+		Status:          d.Status,
+		CreatedAt:       d.CreatedAt,
+		UpdatedAt:       d.UpdatedAt,
+		DeletedAt:       d.DeletedAt,
+		UsernameKindKey: usernameKindKey,
+		EmailKindKey:    emailKindKey,
+		PhoneKindKey:    phoneKindKey,
 	}, nil
 }
 
@@ -60,17 +81,20 @@ func EntityToAccountDto(account *entity.Account) *Account {
 }
 
 type AccountFilter struct {
-	Ids       []string
-	Name      *string
-	Username  *string
-	Usernames []string
-	Email     *string
-	Phone     *string
-	Kind      *int32
-	Plan      *int32
-	Status    *int32
-	FromTime  *time.Time
-	ToTime    *time.Time
+	Ids             []string
+	Name            *string
+	Username        *string
+	Usernames       []string
+	Email           *string
+	Phone           *string
+	Kind            *int32
+	Plan            *int32
+	Status          *int32
+	UsernameKindKey *string
+	EmailKindKey    *string
+	PhoneKindKey    *string
+	FromTime        *time.Time
+	ToTime          *time.Time
 }
 
 type AccountPatch struct {

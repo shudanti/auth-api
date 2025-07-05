@@ -5,6 +5,7 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
+	"gitlab.com/wenill/go-helper/apierr"
 	"gitlab.com/wenill/go-helper/hclaims"
 	"gitlab.com/wenill/go-helper/util/utime"
 	"gitlab.com/wenill/go-helper/util/uvar"
@@ -35,6 +36,10 @@ func (s *AccountService) CreateAccount(ctx context.Context, req *pb.CreateAccoun
 }
 
 func (s *AccountService) CreateMemberAccount(ctx context.Context, req *pb.CreateMemberAccountRequest) (*pb.CreateAccountReply, error) {
+	if err := validateCreateMemberAccountRequest(req); err != nil {
+		return nil, err
+	}
+
 	ret, err := s.uc.CreateMemberAccount(ctx, req)
 	if err != nil {
 		return nil, err
@@ -143,9 +148,9 @@ func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest
 	return &pb.AccountMeReply{
 		Data: &pb.AccountMeReply_Data{
 			Id:        account.ID,
-			Username:  uvar.Value(account.Username),
+			Username:  account.Username,
 			Name:      account.Name,
-			Email:     uvar.Value(account.Email),
+			Email:     account.Email,
 			Kind:      enumsc.UserKind(account.Kind),
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
 		},
@@ -155,10 +160,26 @@ func (s *AccountService) AccountMe(ctx context.Context, req *pb.AccountMeRequest
 func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_Item {
 	return &pb.ListAccountReply_Item{
 		Id:        dto.ID,
-		Username:  uvar.Value(dto.Username),
+		Username:  dto.Username,
 		Name:      dto.Name,
-		Email:     uvar.Value(dto.Email),
+		Email:     dto.Email,
 		Kind:      enumsc.UserKind(dto.Kind),
 		CreatedAt: utime.TimeToTimeStamp(dto.CreatedAt),
 	}
+}
+
+func validateCreateMemberAccountRequest(req *pb.CreateMemberAccountRequest) error {
+	if req == nil {
+		return apierr.NewInternalServer("request cannot be nil", "1000")
+	}
+	if req.Password == "" {
+		return apierr.NewBadRequest("password is required", "1000")
+	}
+	if req.Name == "" {
+		return apierr.NewBadRequest("name is required", "1000")
+	}
+	if req.Email == "" && req.Phone == "" {
+		return apierr.NewBadRequest("email or phone is required", "1000")
+	}
+	return nil
 }

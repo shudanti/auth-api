@@ -11,8 +11,8 @@ require (
 	github.com/google/wire v0.6.0
 	github.com/gorilla/handlers v1.5.2
 	github.com/spf13/cast v1.7.0
-	gitlab.com/wenill/go-helper v0.0.0-20250702124202-7823dc9f7f36
-	gitlab.com/wenill/protobuf-go v0.0.0-20250620131557-fd6f72d4ded4
+	gitlab.com/wenill/go-helper v0.0.0-20250704022201-fbae418518a9
+	gitlab.com/wenill/protobuf-go v0.0.0-20250705160429-973c08f5e001
 	go.mongodb.org/mongo-driver v1.17.1
 	go.opentelemetry.io/otel/trace v1.31.0
 	go.uber.org/automaxprocs v1.5.3

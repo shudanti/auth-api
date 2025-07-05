@@ -6,9 +6,7 @@ import (
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hdb"
-	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -30,9 +28,12 @@ func (r *AccountRepo) Migrate(ctx context.Context, cf *conf.Config) error {
 
 func (r *AccountRepo) createIndexes(ctx context.Context) error {
 	indexes := []mongo.IndexModel{
-		NewUniqueFilteredCompoundIndex("username", "kind"),
-		NewUniqueFilteredCompoundIndex("email", "kind"),
-		NewUniqueFilteredCompoundIndex("phone", "kind"),
+		hdb.NewUniqueNullableIndex("username_kind_key"),
+		hdb.NewUniqueNullableIndex("email_kind_key"),
+		hdb.NewUniqueNullableIndex("phone_kind_key"),
+		hdb.NewIndex("username"),
+		hdb.NewIndex("email"),
+		hdb.NewIndex("phone"),
 	}
 
 	idx, err := r.mainCollection().Indexes().CreateMany(ctx, indexes)
@@ -63,18 +64,4 @@ func (r *AccountRepo) createFirstAccount(ctx context.Context, name string, pass 
 	r.log.Infof("Created auth-api account. Password: %s", pass)
 
 	return nil
-}
-
-func NewUniqueFilteredCompoundIndex(field1 string, field2 string) mongo.IndexModel {
-	return mongo.IndexModel{
-		Keys: bson.D{{field1, 1}, {field2, 1}},
-		Options: options.Index().
-			SetUnique(true).
-			SetPartialFilterExpression(bson.M{
-				field1: bson.M{
-					"$exists": true,
-					"$nin":    []interface{}{nil, ""},
-				},
-			}),
-	}
 }
