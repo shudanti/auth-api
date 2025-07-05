@@ -31,7 +31,7 @@ func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config) *AccountRepo
 
 	err := ret.Migrate(context.Background(), cf)
 	if err != nil {
-		return nil
+		panic(err)
 	}
 	return ret
 }
