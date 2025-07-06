@@ -36,6 +36,11 @@ func (s *AccountService) CreateAccount(ctx context.Context, req *pb.CreateAccoun
 }
 
 func (s *AccountService) CreateMemberAccount(ctx context.Context, req *pb.CreateMemberAccountRequest) (*pb.CreateAccountReply, error) {
+	_, err := hclaims.GetRequireClaims(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := validateCreateMemberAccountRequest(req); err != nil {
 		return nil, err
 	}
