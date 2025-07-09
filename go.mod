@@ -12,7 +12,7 @@ require (
 	github.com/gorilla/handlers v1.5.2
 	github.com/spf13/cast v1.7.0
 	gitlab.com/wenill/go-helper v0.0.0-20250706031301-d9961729420e
-	gitlab.com/wenill/protobuf-go v0.0.0-20250709032726-ae6150017df7
+	gitlab.com/wenill/protobuf-go v0.0.0-20250709035345-797a0ba02cbc
 	go.mongodb.org/mongo-driver v1.17.1
 	go.opentelemetry.io/otel/trace v1.31.0
 	go.uber.org/automaxprocs v1.5.3

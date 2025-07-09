@@ -168,7 +168,10 @@ func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_It
 		Username:  dto.Username,
 		Name:      dto.Name,
 		Email:     dto.Email,
+		Phone:     dto.Phone,
 		Kind:      enumsc.UserKind(dto.Kind),
+		Plan:      enumsc.Plan(dto.Plan),
+		Status:    enumsc.AccountStatus(dto.Status),
 		CreatedAt: utime.TimeToTimeStamp(dto.CreatedAt),
 	}
 }
