@@ -932,14 +932,10 @@ github.com/yuin/goldmark v1.4.1/go.mod h1:mwnBkeHKe2W/ZEtQ+71ViKU8L12m81fl3OWwC1
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 github.com/zeebo/assert v1.3.0/go.mod h1:Pq9JiuJQpG8JLJdtkwrJESF0Foym2/D9XMU5ciN/wJ0=
 github.com/zeebo/xxh3 v1.0.2/go.mod h1:5NWz9Sef7zIDm2JHfFlcQvNekmcEl9ekUZQQKCYaDcA=
-gitlab.com/wenill/go-helper v0.0.0-20250704022201-fbae418518a9 h1:pB6G6i0SbZRrUoUWP1UHY2pwJjMZZJFMLWD7Q2QSbDk=
-gitlab.com/wenill/go-helper v0.0.0-20250704022201-fbae418518a9/go.mod h1:qDSND/N492xEAOrp/jGdM5ta/vp7yUv1Vw3XiuZ/uAU=
 gitlab.com/wenill/go-helper v0.0.0-20250706031301-d9961729420e h1:cTtGqvzImYTI4lSG1+YMv+yxAn+/CPwZRecmWVGwh6E=
 gitlab.com/wenill/go-helper v0.0.0-20250706031301-d9961729420e/go.mod h1:qDSND/N492xEAOrp/jGdM5ta/vp7yUv1Vw3XiuZ/uAU=
-gitlab.com/wenill/protobuf-go v0.0.0-20250705160429-973c08f5e001 h1:08is0E7oBfP52wVyrQkX/H06i6lNcjtQKplEd1uQ1mw=
-gitlab.com/wenill/protobuf-go v0.0.0-20250705160429-973c08f5e001/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
-gitlab.com/wenill/protobuf-go v0.0.0-20250706024528-b2850bf27460 h1:lQmf673GF1lo32bEAydfkpCBoVMZTOR4M9QEgdCnzwo=
-gitlab.com/wenill/protobuf-go v0.0.0-20250706024528-b2850bf27460/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
+gitlab.com/wenill/protobuf-go v0.0.0-20250709032726-ae6150017df7 h1:SvaK8/6JcBIS3g/l6s6FcVJwpg7eTi6VHFsURp614+s=
+gitlab.com/wenill/protobuf-go v0.0.0-20250709032726-ae6150017df7/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
 go.mongodb.org/mongo-driver v1.17.1 h1:Wic5cJIwJgSpBhe3lx3+/RybR5PiYRMpVFgO7cOHyIM=
 go.mongodb.org/mongo-driver v1.17.1/go.mod h1:wwWm/+BuOddhcq3n68LKRmgk2wXzmF6s0SFOa0GINL4=
 go.opencensus.io v0.21.0/go.mod h1:mSImk1erAIZhrmZN+AvHh14ztQfjbGwt4TtuofqLduU=
