@@ -115,6 +115,7 @@ func (s *AccountService) ListAccount(ctx context.Context, req *pb.ListAccountReq
 		Username:  req.Username,
 		Usernames: req.Usernames,
 		Email:     req.Email,
+		Phone:     req.Phone,
 		Kind:      (*int32)(req.Kind),
 		Plan:      (*int32)(req.Plan),
 		Status:    (*int32)(req.Status),
