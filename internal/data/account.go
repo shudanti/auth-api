@@ -9,6 +9,7 @@ import (
 	"gitlab.com/wenill/go-helper/apierr"
 	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
+	"gitlab.com/wenill/go-helper/util/umap"
 	"gitlab.com/wenill/go-helper/util/uvar"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -61,39 +62,24 @@ func (r *AccountRepo) Save(ctx context.Context, g *model.Account) (*model.Accoun
 }
 
 func (r *AccountRepo) Update(ctx context.Context, in *model.AccountPatch) error {
-	patch := make(map[string]interface{})
-
 	if in == nil {
 		return apierr.NewInternalServer("account patch is nil", "1000")
 	}
 
-	if in.Name != nil {
-		patch["name"] = *in.Name
-	}
-	if in.Username != nil {
-		patch["username"] = *in.Username
-	}
-	if in.Password != nil {
-		patch["password"] = *in.Password
-	}
-	if in.Email != nil {
-		patch["email"] = *in.Email
-	}
-	if in.Kind != nil {
-		patch["kind"] = *in.Kind
-	}
-	if in.Plan != nil {
-		patch["plan"] = *in.Plan
-	}
-	if in.Status != nil {
-		patch["status"] = *in.Status
-	}
+	patch := umap.NewMapBuilder().
+		AddIfNotNil("name", in.Name).
+		AddIfNotNil("username", in.Username).
+		AddIfNotNil("password", in.Password).
+		AddIfNotNil("email", in.Email).
+		AddIfNotNil("kind", in.Kind).
+		AddIfNotNil("plan", in.Plan).
+		AddIfNotNil("status", in.Status)
 
-	if len(patch) == 0 {
+	if patch.Count() == 0 {
 		return nil
 	}
 
-	patch["updated_at"] = time.Now().UTC()
+	patch.Add("updated_at", time.Now().UTC())
 
 	objID, err := primitive.ObjectIDFromHex(in.Id)
 	if err != nil {
@@ -101,7 +87,7 @@ func (r *AccountRepo) Update(ctx context.Context, in *model.AccountPatch) error 
 	}
 
 	filter := map[string]interface{}{"_id": objID}
-	ret, err := hdb.Update(ctx, r.log, r.mainCollection(), filter, patch)
+	ret, err := hdb.Update(ctx, r.log, r.mainCollection(), filter, patch.Build())
 	if err != nil {
 		return err
 	}
@@ -191,7 +177,6 @@ func (r *AccountRepo) UsernameExists(ctx context.Context, username string) (bool
 }
 
 func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interface{}, error) {
-	accFilter := make(map[string]interface{})
 	if filter == nil {
 		return nil, apierr.NewInternalServer("account patch is nil", "1000")
 	}
@@ -200,58 +185,31 @@ func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interfa
 	if err != nil {
 		return nil, err
 	}
-	if filter.Ids != nil {
-		accFilter["_id"] = hdb.QueryIn(objIds)
+
+	accFilter := umap.NewMapBuilder().
+		AddIfNotNil("username", filter.Username).
+		AddIfNotNil("email", filter.Email).
+		AddIfNotNil("phone", filter.Phone).
+		AddIfNotNil("kind", filter.Kind).
+		AddIfNotNil("plan", filter.Plan).
+		AddIfNotNil("status", filter.Status).
+		AddIfNotNil("username_kind_key", filter.UsernameKindKey).
+		AddIfNotNil("email_kind_key", filter.EmailKindKey).
+		AddIfNotNil("phone_kind_key", filter.PhoneKindKey).
+		AddTimeRangeFilter("created_at", filter.FromTime, filter.ToTime)
+
+	if objIds != nil {
+		accFilter.Add("_id", hdb.QueryIn(objIds))
 	}
 
 	if filter.Name != nil {
-		accFilter["name"] = hdb.QueryLike(*filter.Name)
-	}
-	if filter.Username != nil {
-		accFilter["username"] = *filter.Username
+		accFilter.Add("name", hdb.QueryLike(*filter.Name))
 	}
 	if filter.Usernames != nil {
-		accFilter["username"] = hdb.QueryIn(filter.Usernames)
-	}
-	if filter.Email != nil {
-		accFilter["email"] = *filter.Email
-	}
-	if filter.Phone != nil {
-		accFilter["phone"] = *filter.Phone
-	}
-	if filter.Kind != nil {
-		accFilter["kind"] = *filter.Kind
-	}
-	if filter.Plan != nil {
-		accFilter["plan"] = *filter.Plan
-	}
-	if filter.Status != nil {
-		accFilter["status"] = *filter.Status
-	}
-	if filter.UsernameKindKey != nil {
-		accFilter["username_kind_key"] = *filter.UsernameKindKey
-	}
-	if filter.EmailKindKey != nil {
-		accFilter["email_kind_key"] = *filter.EmailKindKey
-	}
-	if filter.PhoneKindKey != nil {
-		accFilter["phone_kind_key"] = *filter.PhoneKindKey
+		accFilter.Add("username", hdb.QueryIn(filter.Usernames))
 	}
 
-	createdAtFilter := make(map[string]interface{})
-	if filter.FromTime != nil {
-		createdAtFilter["$gte"] = *filter.FromTime
-	}
-
-	if filter.ToTime != nil {
-		createdAtFilter["lte"] = *filter.ToTime
-	}
-
-	if len(createdAtFilter) > 0 {
-		accFilter["created_at"] = createdAtFilter
-	}
-
-	return accFilter, nil
+	return accFilter.Build(), nil
 }
 
 func (r *AccountRepo) getFilterOr(filter *model.AccountFilter) (map[string]interface{}, error) {
