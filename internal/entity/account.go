@@ -5,6 +5,10 @@ import (
 	"time"
 )
 
+const (
+	AccountCollectionName = "accounts"
+)
+
 type Account struct {
 	ID              primitive.ObjectID `bson:"_id,omitempty"`
 	Name            string             `bson:"name"`

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"gitlab.com/wenill/auth-api/internal/conf"
+	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hdb"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -11,10 +12,14 @@ import (
 )
 
 func (r *AccountRepo) Migrate(ctx context.Context, cf *conf.Config) error {
-	if !hdb.CollectionExists(r.data.Main(), "accounts") {
-		err := r.data.Main().CreateCollection(ctx, "accounts")
+	if !hdb.CollectionExists(r.data.Main(), entity.AccountCollectionName) {
+		err := r.data.Main().CreateCollection(ctx, entity.AccountCollectionName)
 		if err != nil {
 			return err
+		}
+		err2 := r.data.Main().CreateCollection(ctx, entity.CounterCollectionName)
+		if err2 != nil {
+			return err2
 		}
 
 		err = r.createFirstAccount(ctx, cf.Auth.ClientId, cf.Auth.ClientSecret)
