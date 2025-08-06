@@ -19,12 +19,13 @@ import (
 )
 
 type AccountRepo struct {
-	data IData
-	log  hlog.ILogHelper
+	data        IData
+	log         hlog.ILogHelper
+	counterRepo CounterRepo
 }
 
 // NewAccountRepo .
-func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config) *AccountRepo {
+func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config, counterRepo *CounterRepo) *AccountRepo {
 	ret := &AccountRepo{
 		data: data,
 		log:  log.NewHelper(log.With(logger, "repo", "account")),
@@ -34,6 +35,12 @@ func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config) *AccountRepo
 	if err != nil {
 		panic(err)
 	}
+
+	id, err := counterRepo.getNewId(context.Background(), entity.AccountCollectionName)
+	if err != nil {
+		return nil
+	}
+	print(id)
 	return ret
 }
 
