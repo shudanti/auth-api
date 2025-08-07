@@ -54,12 +54,12 @@ func (r *CounterRepo) getNewId(ctx context.Context, key string) (int64, error) {
 	return counter.Seq, nil
 }
 
-func (r *CounterRepo) getNewIdInc(ctx context.Context, key string, increment int64) (int64, error) {
+func (r *CounterRepo) getNewIdDetail(ctx context.Context, key string, increment int64, description string, namespace string) (int64, error) {
 	filter := map[string]interface{}{"_id": key}
 	update := bson.M{
 		"$inc":         bson.M{"seq": increment},
 		"$setOnInsert": bson.M{"created_at": time.Now()},
-		"$set":         bson.M{"updated_at": time.Now()},
+		"$set":         bson.M{"updated_at": time.Now(), "namespace": namespace, "description": description},
 	}
 	counter := &entity.Counter{}
 	ret, err := hdb.FindOneAndUpdate(ctx, r.log, r.mainCollection(), filter, update)
