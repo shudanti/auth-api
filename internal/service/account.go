@@ -97,7 +97,10 @@ func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountReque
 			Username:  account.Username,
 			Name:      account.Name,
 			Email:     account.Email,
+			Phone:     account.Phone,
+			Plan:      enumsc.Plan(account.Plan),
 			Kind:      enumsc.UserKind(account.Kind),
+			Status:    enumsc.AccountStatus(account.Status),
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
 		},
 	}, nil
