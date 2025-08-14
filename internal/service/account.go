@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
@@ -102,6 +103,8 @@ func (s *AccountService) GetAccount(ctx context.Context, req *pb.GetAccountReque
 			Kind:      enumsc.UserKind(account.Kind),
 			Status:    enumsc.AccountStatus(account.Status),
 			CreatedAt: utime.TimeToTimeStamp(account.CreatedAt),
+			UpdatedAt: utime.TimeToTimeStamp(account.UpdatedAt),
+			DeletedAt: utime.TimePtrToTimeStamp(account.DeletedAt),
 		},
 	}, nil
 }
