@@ -66,7 +66,6 @@ func (s *AccountService) UpdateAccount(ctx context.Context, req *pb.UpdateAccoun
 		Username: req.Username,
 		Email:    req.Email,
 		Phone:    req.Phone,
-		Kind:     (*int32)(req.Kind),
 		Plan:     (*int32)(req.Plan),
 		Status:   (*int32)(req.Status),
 	})
