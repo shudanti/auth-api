@@ -9,6 +9,7 @@ import (
 	"gitlab.com/wenill/go-helper/hdb"
 	"gitlab.com/wenill/go-helper/hlog"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
+	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 )
 
 type IAccountProducer interface {
@@ -70,13 +71,30 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccou
 }
 
 func (uc *AccountUsecase) CreateMemberAccount(ctx context.Context, req *pb.CreateMemberAccountRequest) (*pb.CreateAccountReply, error) {
+	var scopes []string
+	switch req.GetKind() {
+	case enumsc.UserKind_ADMIN:
+		scopes = append(scopes, "admin")
+	case enumsc.UserKind_USER:
+		scopes = append(scopes, "user")
+	case enumsc.UserKind_SERVICE:
+		scopes = append(scopes, "service")
+	case enumsc.UserKind_STORE:
+		scopes = append(scopes, "store", "user")
+	default:
+		scopes = []string{}
+	}
+
 	acc, err := uc.Create(ctx, &model.Account{
 		Name:     req.Name,
 		Phone:    req.Phone,
 		Email:    req.Email,
 		Username: req.Username,
 		Password: req.Password,
+		Scopes:   scopes,
 		Kind:     int32(req.GetKind()),
+		Plan:     int32(req.GetPlan()),
+		Status:   int32(req.GetStatus()),
 	})
 	if err != nil {
 		return nil, err

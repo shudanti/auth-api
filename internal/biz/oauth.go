@@ -5,6 +5,8 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"fmt"
+	"time"
+
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/spf13/cast"
@@ -15,7 +17,6 @@ import (
 	"gitlab.com/wenill/go-helper/htoken"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
 	"golang.org/x/crypto/bcrypt"
-	"time"
 )
 
 type OAuthUsecase struct {
@@ -96,7 +97,7 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string) (string, int32, error) {
 	expire := time.Hour
 
-	scopesHash, err := hscope.EncodeScopes([]string{"service", "user"})
+	scopesHash, err := hscope.EncodeScopes(account.Scopes)
 	if err != nil {
 		return "", 0, err
 	}

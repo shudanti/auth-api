@@ -1,8 +1,9 @@
 package entity
 
 import (
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 const (
@@ -19,6 +20,7 @@ type Account struct {
 	Kind            int32              `bson:"kind"`
 	Plan            int32              `bson:"plan"`
 	Status          int32              `bson:"status"`
+	Scopes          []string           `bson:"scopes"`
 	CreatedAt       time.Time          `bson:"created_at"`
 	UpdatedAt       time.Time          `bson:"updated_at"`
 	DeletedAt       *time.Time         `bson:"deleted_at"`

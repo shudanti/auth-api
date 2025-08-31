@@ -2,9 +2,10 @@ package model
 
 import (
 	"fmt"
+	"time"
+
 	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/go-helper/hdb"
-	"time"
 )
 
 type Account struct {
@@ -17,6 +18,7 @@ type Account struct {
 	Kind      int32      `json:"kind"`
 	Plan      int32      `json:"plan"`
 	Status    int32      `json:"status"`
+	Scopes    []string   `json:"scopes"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at"`
@@ -54,6 +56,7 @@ func ToAccountEntity(d *Account) (*entity.Account, error) {
 		Kind:            d.Kind,
 		Plan:            d.Plan,
 		Status:          d.Status,
+		Scopes:          d.Scopes,
 		CreatedAt:       d.CreatedAt,
 		UpdatedAt:       d.UpdatedAt,
 		DeletedAt:       d.DeletedAt,

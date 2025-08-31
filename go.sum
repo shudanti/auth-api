@@ -97,10 +97,10 @@ github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78/go.mod h1:aL8wCCfTfS
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 gitlab.com/wenill/go-helper v0.0.0-20250806031817-f61f7feff647 h1:zJGRflSy9gTdN7wVR3I8bXuvwL8d908SjFsyC6fvguU=
 gitlab.com/wenill/go-helper v0.0.0-20250806031817-f61f7feff647/go.mod h1:mglple9sLqp9wu2KTTH/agO+Q3VWKEm+VYG8yWGl6QY=
-gitlab.com/wenill/protobuf-go v0.0.0-20250830112944-851d499cb51a h1:G5u2f4EukndhhmEDB+PTYLSaK1+waza+sCEiFCuS1Y8=
-gitlab.com/wenill/protobuf-go v0.0.0-20250830112944-851d499cb51a/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
 gitlab.com/wenill/protobuf-go v0.0.0-20250830143918-e40c5496bd95 h1:XU2T8WtvGKEOtxsarcunw0LZw2BnTb+uL+P+rvoCiL0=
 gitlab.com/wenill/protobuf-go v0.0.0-20250830143918-e40c5496bd95/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
+gitlab.com/wenill/protobuf-go v0.0.0-20250831165256-540c430827f6 h1:6jXYEov3+aV3dldWgE+EIpcykx3NmdNufCHKcjn/nMg=
+gitlab.com/wenill/protobuf-go v0.0.0-20250831165256-540c430827f6/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
 go.mongodb.org/mongo-driver v1.17.4 h1:jUorfmVzljjr0FLzYQsGP8cgN/qzzxlY9Vh0C9KFXVw=
 go.mongodb.org/mongo-driver v1.17.4/go.mod h1:Hy04i7O2kC4RS06ZrhPRqj/u4DTYkFDAAccj+rVKqgQ=
 go.opentelemetry.io/auto/sdk v1.1.0 h1:cH53jehLUN6UFLY71z+NDOiNJqDdPRaXzTel0sJySYA=
