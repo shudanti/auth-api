@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
@@ -73,6 +74,7 @@ func (uc *AccountUsecase) CreateMemberAccount(ctx context.Context, req *pb.Creat
 		Name:     req.Name,
 		Phone:    req.Phone,
 		Email:    req.Email,
+		Username: req.Username,
 		Password: req.Password,
 		Kind:     int32(req.GetKind()),
 	})

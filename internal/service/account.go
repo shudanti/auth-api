@@ -37,12 +37,12 @@ func (s *AccountService) CreateAccount(ctx context.Context, req *pb.CreateAccoun
 }
 
 func (s *AccountService) CreateMemberAccount(ctx context.Context, req *pb.CreateMemberAccountRequest) (*pb.CreateAccountReply, error) {
-	_, err := hclaims.GetRequireClaims(ctx)
+	claims, err := hclaims.GetRequireClaims(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := validateCreateMemberAccountRequest(req); err != nil {
+	if err := validateCreateMemberAccountRequest(req, claims); err != nil {
 		return nil, err
 	}
 
@@ -182,7 +182,7 @@ func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_It
 	}
 }
 
-func validateCreateMemberAccountRequest(req *pb.CreateMemberAccountRequest) error {
+func validateCreateMemberAccountRequest(req *pb.CreateMemberAccountRequest, claim hclaims.IClaims) error {
 	if req == nil {
 		return apierr.NewInternalServer("request cannot be nil", "1000")
 	}
@@ -192,8 +192,13 @@ func validateCreateMemberAccountRequest(req *pb.CreateMemberAccountRequest) erro
 	if req.Name == "" {
 		return apierr.NewBadRequest("name is required", "1000")
 	}
-	if req.Email == "" && req.Phone == "" {
-		return apierr.NewBadRequest("email or phone is required", "1000")
+	if req.Email == "" && req.Phone == "" && req.Username == "" {
+		return apierr.NewBadRequest("email or phone or username is required", "1000")
 	}
+
+	if req.Kind == enumsc.UserKind_ADMIN && claim.GetKind() != int32(enumsc.UserKind_ADMIN) {
+		return apierr.NewForbidden("only admin can create admin", "1000")
+	}
+
 	return nil
 }
