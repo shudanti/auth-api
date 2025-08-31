@@ -77,6 +77,7 @@ func EntityToAccountDto(account *entity.Account) *Account {
 		Kind:      account.Kind,
 		Plan:      account.Plan,
 		Status:    account.Status,
+		Scopes:    account.Scopes,
 		CreatedAt: account.CreatedAt,
 		UpdatedAt: account.UpdatedAt,
 		DeletedAt: account.DeletedAt,
