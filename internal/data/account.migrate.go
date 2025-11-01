@@ -3,10 +3,12 @@ package data
 import (
 	"context"
 	"fmt"
+
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hdb"
+	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -60,7 +62,11 @@ func (r *AccountRepo) createFirstAccount(ctx context.Context, name string, pass 
 	_, err = r.Save(ctx, &model.Account{
 		Username: name,
 		Password: string(hashedPassword),
-		Kind:     1,
+		Scopes:   []string{"admin", "service"},
+		Name:     "Auth Api Service",
+		Kind:     int32(enumsc.UserKind_SERVICE),
+		Status:   int32(enumsc.AccountStatus_ENABLE),
+		Plan:     int32(enumsc.Plan_NONE),
 	})
 	if err != nil {
 		return err
