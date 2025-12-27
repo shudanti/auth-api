@@ -225,9 +225,17 @@ func (r *AccountRepo) getFilterOr(filter *model.AccountFilter) (map[string]inter
 	if err != nil {
 		return nil, err
 	}
-	orFilter := map[string]interface{}{
-		"$or": andFilter,
+
+	var orList []interface{}
+	for k, v := range andFilter {
+		orList = append(orList, map[string]interface{}{k: v})
 	}
 
-	return orFilter, nil
+	if len(orList) == 0 {
+		return map[string]interface{}{}, nil
+	}
+
+	return map[string]interface{}{
+		"$or": orList,
+	}, nil
 }
