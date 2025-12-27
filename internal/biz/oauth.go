@@ -4,14 +4,15 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
-	"fmt"
 	"time"
 
+	"github.com/go-kratos/kratos/v2/errors"
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/spf13/cast"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
+	"gitlab.com/wenill/go-helper/apierr"
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hscope"
 	"gitlab.com/wenill/go-helper/htoken"
@@ -168,6 +169,9 @@ func (uc *OAuthUsecase) GenerateNewAuthKeyPair(_ context.Context) (ed25519.Publi
 func (uc *OAuthUsecase) Login(ctx context.Context, g *model.Account) (*model.Account, error) {
 	account, err := uc.repo.FindByUsername(ctx, g.Username)
 	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil, apierr.NewBadRequest("account or password not match", "1003")
+		}
 		return nil, err
 	}
 
@@ -175,7 +179,7 @@ func (uc *OAuthUsecase) Login(ctx context.Context, g *model.Account) (*model.Acc
 	storedPassword := []byte(account.Password)
 	err = bcrypt.CompareHashAndPassword(storedPassword, password)
 	if err != nil {
-		return nil, fmt.Errorf("password not match")
+		return nil, apierr.NewBadRequest("account or password not match", "1003")
 	}
 
 	uc.log.WithContext(ctx).Infow("login_success", account.Username)
