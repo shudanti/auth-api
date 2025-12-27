@@ -21,6 +21,7 @@ type IAccountRepo interface {
 	Update(context.Context, *model.AccountPatch) error
 	FindByUsername(context.Context, string) (*model.Account, error)
 	Count(context.Context, *model.AccountFilter) (int64, error)
+	CountOr(context.Context, *model.AccountFilter) (int64, error)
 	ListAll(context.Context, *model.AccountFilter, hdb.IPaging) ([]*model.Account, error)
 	UsernameExists(context.Context, string) (bool, error)
 	FindById(context.Context, string) (*model.Account, error)
@@ -48,31 +49,45 @@ func NewAccountUsecase(
 }
 
 func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountReply, error) {
-	acc, err := uc.Create(ctx, &model.Account{
-		Name:     req.Username,
+	name := req.Username
+	if name == "" {
+		if req.Email != "" {
+			name = req.Email
+		} else {
+			name = req.Phone
+		}
+	}
+
+	return uc.saveAndPublishAccount(ctx, &model.Account{
+		Name:     name,
 		Username: req.Username,
+		Email:    req.Email,
+		Phone:    req.Phone,
 		Password: req.Password,
 		Kind:     int32(req.GetKind()),
+		Scopes:   uc.getScopes(req.GetKind()),
+		Plan:     int32(enumsc.Plan_FREE),
+		Status:   int32(enumsc.AccountStatus_ENABLE),
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	err = uc.producer.PublishAccountCreated(ctx, acc)
-	if err != nil {
-		return nil, err
-	}
-
-	return &pb.CreateAccountReply{
-		Data: &pb.CreateAccountReply_Data{
-			Id: acc.ID,
-		},
-	}, err
 }
 
 func (uc *AccountUsecase) CreateMemberAccount(ctx context.Context, req *pb.CreateMemberAccountRequest) (*pb.CreateAccountReply, error) {
+	return uc.saveAndPublishAccount(ctx, &model.Account{
+		Name:     req.Name,
+		Phone:    req.Phone,
+		Email:    req.Email,
+		Username: req.Username,
+		Password: req.Password,
+		Scopes:   uc.getScopes(req.GetKind()),
+		Kind:     int32(req.GetKind()),
+		Plan:     int32(req.GetPlan()),
+		Status:   int32(req.GetStatus()),
+	})
+}
+
+func (uc *AccountUsecase) getScopes(kind enumsc.UserKind) []string {
 	var scopes []string
-	switch req.GetKind() {
+	switch kind {
 	case enumsc.UserKind_ADMIN:
 		scopes = append(scopes, "admin")
 	case enumsc.UserKind_USER:
@@ -82,20 +97,13 @@ func (uc *AccountUsecase) CreateMemberAccount(ctx context.Context, req *pb.Creat
 	case enumsc.UserKind_STORE:
 		scopes = append(scopes, "store", "user")
 	default:
-		scopes = []string{}
+		scopes = []string{"user"}
 	}
+	return scopes
+}
 
-	acc, err := uc.Create(ctx, &model.Account{
-		Name:     req.Name,
-		Phone:    req.Phone,
-		Email:    req.Email,
-		Username: req.Username,
-		Password: req.Password,
-		Scopes:   scopes,
-		Kind:     int32(req.GetKind()),
-		Plan:     int32(req.GetPlan()),
-		Status:   int32(req.GetStatus()),
-	})
+func (uc *AccountUsecase) saveAndPublishAccount(ctx context.Context, acc *model.Account) (*pb.CreateAccountReply, error) {
+	acc, err := uc.Create(ctx, acc)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +117,7 @@ func (uc *AccountUsecase) CreateMemberAccount(ctx context.Context, req *pb.Creat
 		Data: &pb.CreateAccountReply_Data{
 			Id: acc.ID,
 		},
-	}, err
+	}, nil
 }
 
 func (uc *AccountUsecase) GetAccount(ctx context.Context, id string) (*model.Account, error) {

@@ -28,6 +28,10 @@ func NewAccountService(uc IAccountUsecase, logger log.Logger, ca *conf.Config) *
 }
 
 func (s *AccountService) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountReply, error) {
+	if err := validateCreateAccountRequest(req); err != nil {
+		return nil, err
+	}
+
 	ret, err := s.uc.CreateAccount(ctx, req)
 	if err != nil {
 		return nil, err
@@ -198,6 +202,25 @@ func validateCreateMemberAccountRequest(req *pb.CreateMemberAccountRequest, clai
 
 	if req.Kind == enumsc.UserKind_ADMIN && claim.GetKind() != int32(enumsc.UserKind_ADMIN) {
 		return apierr.NewForbidden("only admin can create admin", "1000")
+	}
+
+	return nil
+}
+
+func validateCreateAccountRequest(req *pb.CreateAccountRequest) error {
+	if req == nil {
+		return apierr.NewInternalServer("request cannot be nil", "1000")
+	}
+
+	switch req.Kind {
+	case enumsc.UserKind_ADMIN:
+		if req.Username == "" {
+			return apierr.NewBadRequest("username is required", "1000")
+		}
+	case enumsc.UserKind_USER, enumsc.UserKind_STORE, enumsc.UserKind_MERCHANT, enumsc.UserKind_BRAND, enumsc.UserKind_STAFF, enumsc.UserKind_PARTNER:
+		if req.Email == "" && req.Phone == "" {
+			return apierr.NewBadRequest("email or phone is required", "1000")
+		}
 	}
 
 	return nil

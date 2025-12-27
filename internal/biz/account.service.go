@@ -26,7 +26,7 @@ func (uc *AccountUsecase) CheckIfAccountExists(ctx context.Context, g *model.Acc
 		filter.UsernameKindKey = uvar.Ptr(g.Username + "_" + kind)
 	}
 
-	count, err := uc.repo.Count(ctx, filter)
+	count, err := uc.repo.CountOr(ctx, filter)
 	if err != nil {
 		return false, err
 	}
