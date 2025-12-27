@@ -117,6 +117,28 @@ func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*mod
 	return model.EntityToAccountDto(&acc), nil
 }
 
+func (r *AccountRepo) FindByEmail(ctx context.Context, email string) (*model.Account, error) {
+	var acc entity.Account
+	filter := map[string]interface{}{"email": email}
+	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
+	if err != nil {
+		return nil, err
+	}
+
+	return model.EntityToAccountDto(&acc), nil
+}
+
+func (r *AccountRepo) FindByPhone(ctx context.Context, phone string) (*model.Account, error) {
+	var acc entity.Account
+	filter := map[string]interface{}{"phone": phone}
+	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
+	if err != nil {
+		return nil, err
+	}
+
+	return model.EntityToAccountDto(&acc), nil
+}
+
 func (r *AccountRepo) FindById(ctx context.Context, id string) (*model.Account, error) {
 	var acc entity.Account
 	objID, err := primitive.ObjectIDFromHex(id)

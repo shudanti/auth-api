@@ -20,6 +20,8 @@ type IAccountRepo interface {
 	Save(context.Context, *model.Account) (*model.Account, error)
 	Update(context.Context, *model.AccountPatch) error
 	FindByUsername(context.Context, string) (*model.Account, error)
+	FindByEmail(context.Context, string) (*model.Account, error)
+	FindByPhone(context.Context, string) (*model.Account, error)
 	Count(context.Context, *model.AccountFilter) (int64, error)
 	CountOr(context.Context, *model.AccountFilter) (int64, error)
 	ListAll(context.Context, *model.AccountFilter, hdb.IPaging) ([]*model.Account, error)

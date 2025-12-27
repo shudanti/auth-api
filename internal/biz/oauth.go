@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/go-kratos/kratos/v2/errors"
@@ -167,7 +169,17 @@ func (uc *OAuthUsecase) GenerateNewAuthKeyPair(_ context.Context) (ed25519.Publi
 }
 
 func (uc *OAuthUsecase) Login(ctx context.Context, g *model.Account) (*model.Account, error) {
-	account, err := uc.repo.FindByUsername(ctx, g.Username)
+	var account *model.Account
+	var err error
+
+	if strings.Contains(g.Username, "@") {
+		account, err = uc.repo.FindByEmail(ctx, g.Username)
+	} else if matched, _ := regexp.MatchString(`^\+?[0-9]+$`, g.Username); matched {
+		account, err = uc.repo.FindByPhone(ctx, g.Username)
+	} else {
+		account, err = uc.repo.FindByUsername(ctx, g.Username)
+	}
+
 	if err != nil {
 		if errors.IsNotFound(err) {
 			return nil, apierr.NewBadRequest("account or password not match", "1003")
