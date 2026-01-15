@@ -2,7 +2,9 @@ package consume
 
 import (
 	"context"
+
 	"github.com/go-kratos/kratos/v2/log"
+	"github.com/nats-io/nats.go/jetstream"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hmbroker"
@@ -10,19 +12,19 @@ import (
 )
 
 type IHealthConsume interface {
-	MessageCheckPong(ctx context.Context, msg hmbroker.IConsumerMsg) error
+	MessageCheckPong(ctx context.Context, msg hmbroker.IMessage) error
 }
 
 type SampleConsumes struct {
 	Consumers []hmbroker.IConsumer
-	msgClient hmbroker.IMessageClient
+	msgClient *hmbroker.MessageClient
 	uc        IHealthConsume
 	log       hlog.ILogHelper
 	cf        *conf.Config
 }
 
 func NewSampleConsumes(
-	msgClient hmbroker.IMessageClient,
+	msgClient *hmbroker.MessageClient,
 	uc IHealthConsume,
 	logger log.Logger,
 ) *SampleConsumes {
@@ -39,13 +41,13 @@ func NewSampleConsumes(
 }
 
 func (s *SampleConsumes) NewPongConsume() hmbroker.IConsumer {
-	sc := &hmbroker.StreamConfig{
+	sc := jetstream.StreamConfig{
 		Name:      "WENILL-AUTH-API",
-		Retention: hmbroker.InterestPolicy,
+		Retention: jetstream.InterestPolicy,
 		Subjects:  []string{"wenill-auth-api.>"},
 	}
 
-	cc := &hmbroker.ConsumerConfig{
+	cc := jetstream.ConsumerConfig{
 		Durable:       "wenill-auth-api-consumer",
 		FilterSubject: "wenill-auth-api.ping>",
 		MaxDeliver:    3,
@@ -53,7 +55,9 @@ func (s *SampleConsumes) NewPongConsume() hmbroker.IConsumer {
 
 	cons := hmbroker.NewConsumer(
 		s.msgClient, sc, cc,
-		s.uc.MessageCheckPong,
+		func(ctx context.Context, msg jetstream.Msg) error {
+			return s.uc.MessageCheckPong(ctx, hmbroker.NewConsumerMessage(msg))
+		},
 		hmiddleware.DefaultConsMiddlewares(hmiddleware.ConsumerRedeliveryOn(s.log))...,
 	)
 	return cons

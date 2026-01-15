@@ -3,7 +3,10 @@ package produce
 import (
 	"context"
 	"fmt"
+	"strings"
+
 	"github.com/go-kratos/kratos/v2/log"
+	"github.com/nats-io/nats.go/jetstream"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hmbroker"
@@ -12,24 +15,23 @@ import (
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/event"
 	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 	"go.opentelemetry.io/otel/trace"
-	"strings"
 )
 
 type AccountProduce struct {
 	log            hlog.ILogHelper
-	producerClient hmbroker.IProducer
+	producerClient *hmbroker.Producer
 	sysInfo        hsystem.ISystemInfo
 }
 
 func NewAccountProduce(
-	messageClient hmbroker.IMessageClient,
+	messageClient *hmbroker.MessageClient,
 	logger log.Logger,
 	traceProvider trace.TracerProvider,
 	sysInfo hsystem.ISystemInfo,
 ) *AccountProduce {
-	sc := &hmbroker.StreamConfig{
+	sc := jetstream.StreamConfig{
 		Name:      "WENILL-AUTH-API",
-		Retention: hmbroker.InterestPolicy,
+		Retention: jetstream.InterestPolicy,
 		Subjects:  []string{"wenill-auth-api.>"},
 	}
 

@@ -5,6 +5,6 @@ import (
 	"gitlab.com/wenill/go-helper/hmbroker"
 )
 
-func NewMessageClient(c *conf.Data) (hmbroker.IMessageClient, func(), error) {
+func NewMessageClient(c *conf.Data) (*hmbroker.MessageClient, func(), error) {
 	return hmbroker.NewMessageClient(c.MessageBroker.Source)
 }

@@ -43,7 +43,7 @@ func (r *AccountRepo) createIndexes(ctx context.Context) error {
 		hdb.NewIndex("phone"),
 	}
 
-	idx, err := r.mainCollection().Indexes().CreateMany(ctx, indexes)
+	idx, err := r.Collection().Indexes().CreateMany(ctx, indexes)
 	if err != nil {
 		return err
 	}

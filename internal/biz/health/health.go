@@ -2,14 +2,15 @@ package health
 
 import (
 	"context"
+	"strconv"
+	"time"
+
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hmbroker"
 	pb "gitlab.com/wenill/protobuf-go/pb/health"
 	"google.golang.org/protobuf/proto"
-	"strconv"
-	"time"
 )
 
 type HealthUsecase struct {
@@ -34,7 +35,7 @@ func (uc *HealthUsecase) HealthCheck(ctx context.Context, req *pb.HealthCheckReq
 	}, nil
 }
 
-func (uc *HealthUsecase) MessageCheckPong(ctx context.Context, msg hmbroker.IConsumerMsg) error {
+func (uc *HealthUsecase) MessageCheckPong(ctx context.Context, msg hmbroker.IMessage) error {
 	bytes := msg.Data()
 	payload := &pb.HealthCheckMessage{}
 	err := proto.Unmarshal(bytes, payload)
