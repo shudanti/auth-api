@@ -1,4 +1,4 @@
-package consume
+package consumer
 
 import (
 	"github.com/google/wire"

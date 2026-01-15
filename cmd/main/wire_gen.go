@@ -11,12 +11,12 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/biz"
 	"gitlab.com/wenill/auth-api/internal/biz/health"
-	"gitlab.com/wenill/auth-api/internal/client"
 	"gitlab.com/wenill/auth-api/internal/conf"
-	"gitlab.com/wenill/auth-api/internal/consume"
 	"gitlab.com/wenill/auth-api/internal/data"
-	"gitlab.com/wenill/auth-api/internal/produce"
+	"gitlab.com/wenill/auth-api/internal/data/client"
+	"gitlab.com/wenill/auth-api/internal/data/producer"
 	"gitlab.com/wenill/auth-api/internal/server"
+	"gitlab.com/wenill/auth-api/internal/server/consumer"
 	"gitlab.com/wenill/auth-api/internal/service"
 )
 
@@ -36,7 +36,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	}
 	counterRepo := data.NewCounterRepo(dataData, logger)
 	accountRepo := data.NewAccountRepo(dataData, logger, config, counterRepo)
-	iMessageClient, cleanup2, err := data.NewMessageClient(confData)
+	messageClient, cleanup2, err := data.NewMessageClient(confData)
 	if err != nil {
 		cleanup()
 		return nil, nil, err
@@ -57,12 +57,12 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		cleanup()
 		return nil, nil, err
 	}
-	accountProduce := produce.NewAccountProduce(iMessageClient, logger, tracerProvider, iSystemInfo)
+	accountProduce := producer.NewAccountProduce(messageClient, logger, tracerProvider, iSystemInfo)
 	accountUsecase := biz.NewAccountUsecase(accountRepo, accountProduce, logger, config)
 	accountService := service.NewAccountService(accountUsecase, logger, config)
 	grpcServer := server.NewGRPCServer(confServer, healthService, config, accountService, oauthService, iOauthService, logger)
 	httpServer := server.NewHTTPServer(confServer, healthService, config, accountService, oauthService, iOauthService, logger)
-	sampleConsumes := consume.NewSampleConsumes(iMessageClient, healthUsecase, logger)
+	sampleConsumes := consumer.NewSampleConsumes(messageClient, healthUsecase, logger)
 	hmbrokerServer := server.NewConsumerServer(sampleConsumes)
 	app := newApp(logger, grpcServer, httpServer, hmbrokerServer)
 	return app, func() {

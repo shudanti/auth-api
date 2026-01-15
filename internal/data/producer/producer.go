@@ -1,4 +1,4 @@
-package produce
+package producer
 
 import (
 	"github.com/google/wire"
