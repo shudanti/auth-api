@@ -14,12 +14,11 @@ import (
 	"gitlab.com/wenill/go-helper/util/umap"
 	"gitlab.com/wenill/go-helper/util/uvar"
 	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type AccountRepo struct {
+	*hdb.MongoRepository[entity.Account]
 	data        IData
 	log         hlog.ILogHelper
 	counterRepo CounterRepo
@@ -27,9 +26,13 @@ type AccountRepo struct {
 
 // NewAccountRepo .
 func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config, counterRepo *CounterRepo) *AccountRepo {
+	logHelper := log.NewHelper(log.With(logger, "repo", "account"))
+	coll := data.Main().Collection(entity.AccountCollectionName)
+
 	ret := &AccountRepo{
-		data: data,
-		log:  log.NewHelper(log.With(logger, "repo", "account")),
+		MongoRepository: hdb.NewMongoRepository[entity.Account](coll, logHelper),
+		data:            data,
+		log:             logHelper,
 	}
 
 	err := ret.Migrate(context.Background(), cf)
@@ -45,14 +48,6 @@ func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config, counterRepo 
 	return ret
 }
 
-func (r *AccountRepo) mainCollection() *mongo.Collection {
-	return r.data.Main().Collection("accounts")
-}
-
-func (r *AccountRepo) slaveCollection() *mongo.Collection {
-	return r.data.Slave().Collection("accounts")
-}
-
 func (r *AccountRepo) Save(ctx context.Context, g *model.Account) (*model.Account, error) {
 	g.UpdatedAt = time.Now().UTC()
 	g.CreatedAt = time.Now().UTC()
@@ -60,7 +55,7 @@ func (r *AccountRepo) Save(ctx context.Context, g *model.Account) (*model.Accoun
 	if err != nil {
 		return nil, err
 	}
-	oid, err := hdb.InsertNewId(ctx, r.log, r.mainCollection(), account)
+	oid, err := r.Create(ctx, account)
 	if err != nil {
 		return nil, err
 	}
@@ -89,69 +84,39 @@ func (r *AccountRepo) Update(ctx context.Context, in *model.AccountPatch) error 
 
 	patch.Add("updated_at", time.Now().UTC())
 
-	objID, err := primitive.ObjectIDFromHex(in.Id)
-	if err != nil {
-		return err
-	}
-
-	filter := map[string]interface{}{"_id": objID}
-	ret, err := hdb.Update(ctx, r.log, r.mainCollection(), filter, patch.Build())
-	if err != nil {
-		return err
-	}
-
-	if ret.MatchedCount == 0 {
-		return apierr.NewNotFound("Account not found", "1003")
-	}
-	return err
+	return r.MongoRepository.Update(ctx, in.Id, patch.Build())
 }
 
 func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*model.Account, error) {
-	var acc entity.Account
-	filter := map[string]interface{}{"username": username}
-	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
+	acc, err := r.FindOneByFilter(ctx, map[string]interface{}{"username": username})
 	if err != nil {
 		return nil, err
 	}
-
-	return model.EntityToAccountDto(&acc), nil
+	return model.EntityToAccountDto(acc), nil
 }
 
 func (r *AccountRepo) FindByEmail(ctx context.Context, email string) (*model.Account, error) {
-	var acc entity.Account
-	filter := map[string]interface{}{"email": email}
-	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
+	acc, err := r.FindOneByFilter(ctx, map[string]interface{}{"email": email})
 	if err != nil {
 		return nil, err
 	}
-
-	return model.EntityToAccountDto(&acc), nil
+	return model.EntityToAccountDto(acc), nil
 }
 
 func (r *AccountRepo) FindByPhone(ctx context.Context, phone string) (*model.Account, error) {
-	var acc entity.Account
-	filter := map[string]interface{}{"phone": phone}
-	err := hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
+	acc, err := r.FindOneByFilter(ctx, map[string]interface{}{"phone": phone})
 	if err != nil {
 		return nil, err
 	}
-
-	return model.EntityToAccountDto(&acc), nil
+	return model.EntityToAccountDto(acc), nil
 }
 
 func (r *AccountRepo) FindById(ctx context.Context, id string) (*model.Account, error) {
-	var acc entity.Account
-	objID, err := primitive.ObjectIDFromHex(id)
+	acc, err := r.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-
-	filter := map[string]interface{}{"_id": objID}
-	err = hdb.FindOne(ctx, r.log, r.slaveCollection(), &acc, filter)
-	if err != nil {
-		return nil, err
-	}
-	return model.EntityToAccountDto(&acc), nil
+	return model.EntityToAccountDto(acc), nil
 }
 
 func (r *AccountRepo) Count(ctx context.Context, filter *model.AccountFilter) (int64, error) {
@@ -159,11 +124,7 @@ func (r *AccountRepo) Count(ctx context.Context, filter *model.AccountFilter) (i
 	if err != nil {
 		return 0, err
 	}
-	count, err := hdb.Count(ctx, r.log, r.slaveCollection(), accFilter)
-	if err != nil {
-		return 0, err
-	}
-	return count, nil
+	return r.MongoRepository.Count(ctx, accFilter)
 }
 
 func (r *AccountRepo) CountOr(ctx context.Context, filter *model.AccountFilter) (int64, error) {
@@ -171,11 +132,7 @@ func (r *AccountRepo) CountOr(ctx context.Context, filter *model.AccountFilter) 
 	if err != nil {
 		return 0, err
 	}
-	count, err := hdb.Count(ctx, r.log, r.slaveCollection(), accFilter)
-	if err != nil {
-		return 0, err
-	}
-	return count, nil
+	return r.MongoRepository.Count(ctx, accFilter)
 }
 
 func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error) {
@@ -188,7 +145,7 @@ func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, 
 	projection := options.Find().SetProjection(bson.D{
 		{"password", 0},
 	})
-	err = hdb.GetList(ctx, r.log, r.slaveCollection(), &accounts, accFilter, page, projection)
+	err = hdb.GetList(ctx, r.log, r.Collection(), &accounts, accFilter, page, projection)
 
 	if err != nil {
 		return nil, err
@@ -197,13 +154,7 @@ func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, 
 }
 
 func (r *AccountRepo) UsernameExists(ctx context.Context, username string) (bool, error) {
-	filter := map[string]interface{}{"username": username}
-
-	count, err := hdb.Count(ctx, r.log, r.slaveCollection(), filter)
-	if err != nil {
-		return false, err
-	}
-	return count > 0, nil
+	return r.ExistsByFilter(ctx, map[string]interface{}{"username": username})
 }
 
 func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interface{}, error) {
