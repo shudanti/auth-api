@@ -4,3 +4,4 @@
 /.idea/*
 /.env
 main
+.DS_Store
