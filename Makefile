@@ -51,6 +51,11 @@ doc:
 build:
 	mkdir -p bin/ && GOWORK=off go build -ldflags "-X main.Version=$(VERSION)" -o ./bin/ ./...
 
+.PHONY: tests
+# run tests
+tests:
+	go test -v -tags=integration ./...
+
 .PHONY: generate
 # generate
 generate:
