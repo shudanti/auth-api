@@ -8,7 +8,6 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/nats-io/nats.go/jetstream"
 	"gitlab.com/wenill/auth-api/internal/model"
-	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hmbroker"
 	"gitlab.com/wenill/go-helper/hsystem"
 	"gitlab.com/wenill/go-helper/htrace"
@@ -18,7 +17,7 @@ import (
 )
 
 type AccountProduce struct {
-	log            hlog.ILogHelper
+	log            *log.Helper
 	producerClient *hmbroker.Producer
 	sysInfo        hsystem.ISystemInfo
 }

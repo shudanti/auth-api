@@ -2,12 +2,13 @@ package main
 
 import (
 	"flag"
+	"os"
+
 	"github.com/go-kratos/kratos/v2"
 	"github.com/go-kratos/kratos/v2/middleware/tracing"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hmbroker"
-	"os"
 
 	"github.com/go-kratos/kratos/v2/config"
 	"github.com/go-kratos/kratos/v2/config/file"
@@ -52,7 +53,7 @@ func newApp(logger log.Logger, gs *grpc.Server, hs *http.Server, cs *hmbroker.Se
 func main() {
 	flag.Parse()
 
-	logger := log.With(hlog.NewJsonLogger(os.Stdout),
+	logger := log.With(hlog.NewJsonLogger(hlog.WithOutput(os.Stdout)),
 		"_at", log.DefaultTimestamp,
 		"caller", log.DefaultCaller,
 		"service.id", id,

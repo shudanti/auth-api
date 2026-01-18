@@ -10,17 +10,16 @@ import (
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/apierr"
 	"gitlab.com/wenill/go-helper/hdb"
-	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/util/umap"
 	"gitlab.com/wenill/go-helper/util/uvar"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 type AccountRepo struct {
 	*hdb.MongoRepository[entity.Account]
 	data        IData
-	log         hlog.ILogHelper
+	log         *log.Helper
 	counterRepo CounterRepo
 }
 

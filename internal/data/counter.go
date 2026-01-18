@@ -2,18 +2,18 @@ package data
 
 import (
 	"context"
+	"time"
+
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/go-helper/hdb"
-	"gitlab.com/wenill/go-helper/hlog"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"time"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type CounterRepo struct {
 	data IData
-	log  hlog.ILogHelper
+	log  *log.Helper
 }
 
 // NewCounterRepo .

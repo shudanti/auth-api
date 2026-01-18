@@ -15,7 +15,6 @@ import (
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/apierr"
-	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hscope"
 	"gitlab.com/wenill/go-helper/htoken"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
@@ -24,7 +23,7 @@ import (
 
 type OAuthUsecase struct {
 	repo       IAccountRepo
-	log        hlog.ILogHelper
+	log        *log.Helper
 	cf         *conf.Config
 	publicKey  ed25519.PublicKey
 	privateKey ed25519.PrivateKey

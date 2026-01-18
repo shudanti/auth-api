@@ -5,8 +5,7 @@ import (
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/go-helper/apierr"
 	"gitlab.com/wenill/go-helper/hdb"
-	"gitlab.com/wenill/go-helper/hlog"
-	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type IData interface {
@@ -20,7 +19,7 @@ var _ IData = (*Data)(nil)
 type Data struct {
 	main  *mongo.Database
 	slave *mongo.Database
-	log   hlog.ILogHelper
+	log   *log.Helper
 }
 
 func (d Data) Main() *mongo.Database {

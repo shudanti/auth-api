@@ -7,7 +7,6 @@ import (
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hdb"
-	"gitlab.com/wenill/go-helper/hlog"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 )
@@ -32,7 +31,7 @@ type IAccountRepo interface {
 type AccountUsecase struct {
 	repo     IAccountRepo
 	producer IAccountProducer
-	log      hlog.ILogHelper
+	log      *log.Helper
 	cf       *conf.Config
 }
 
