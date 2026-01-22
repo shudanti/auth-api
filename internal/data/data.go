@@ -10,7 +10,6 @@ import (
 // ProviderSet is data providers.
 var ProviderSet = wire.NewSet(
 	NewData,
-	NewCounterRepo,
 	NewMessageClient,
 	NewAccountRepo,
 	wire.Bind(new(biz.IAccountRepo), new(*AccountRepo)),

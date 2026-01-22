@@ -3,34 +3,15 @@ package biz
 import (
 	"context"
 	"fmt"
+
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/apierr"
-	"gitlab.com/wenill/go-helper/util/uvar"
 	"golang.org/x/crypto/bcrypt"
 )
 
-// check if account exists by Count
+// check if account exists by unique identifiers (username, email, phone) per kind
 func (uc *AccountUsecase) CheckIfAccountExists(ctx context.Context, g *model.Account) (bool, error) {
-	filter := &model.AccountFilter{}
-	kind := fmt.Sprintf("%d", g.Kind)
-
-	if g.Phone != "" {
-		filter.PhoneKindKey = uvar.Ptr(g.Phone + "_" + kind)
-	}
-
-	if g.Email != "" {
-		filter.EmailKindKey = uvar.Ptr(g.Email + "_" + kind)
-	}
-
-	if g.Username != "" {
-		filter.UsernameKindKey = uvar.Ptr(g.Username + "_" + kind)
-	}
-
-	count, err := uc.repo.CountOr(ctx, filter)
-	if err != nil {
-		return false, err
-	}
-	return count > 0, nil
+	return uc.repo.CheckIfExistsByUniqueKey(ctx, g.Username, g.Email, g.Phone, g.Kind)
 }
 
 func (uc *AccountUsecase) Create(ctx context.Context, g *model.Account) (*model.Account, error) {

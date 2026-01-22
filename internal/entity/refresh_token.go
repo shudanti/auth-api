@@ -1,17 +1,20 @@
 package entity
 
 import (
-	"gorm.io/gorm"
 	"time"
 )
 
+const (
+	RefreshTokenTableName = "refresh_tokens"
+)
+
 type RefreshToken struct {
-	ID           string
-	RefreshToken string
-	AccountId    string
-	ExpiresIn    uint
-	Scope        string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	DeletedAt    gorm.DeletedAt `gorm:"index"`
+	ID           string     `db:"id"`
+	RefreshToken string     `db:"refresh_token"`
+	AccountId    string     `db:"account_id"`
+	ExpiresIn    uint       `db:"expires_in"`
+	Scope        string     `db:"scope"`
+	CreatedAt    time.Time  `db:"created_at"`
+	UpdatedAt    time.Time  `db:"updated_at"`
+	DeletedAt    *time.Time `db:"deleted_at"`
 }

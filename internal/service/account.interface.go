@@ -3,8 +3,9 @@ package service
 import (
 	"context"
 	"crypto/ed25519"
+
 	"gitlab.com/wenill/auth-api/internal/model"
-	"gitlab.com/wenill/go-helper/hdb"
+	"gitlab.com/wenill/go-helper/hsql"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 	pb2 "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
 )
@@ -15,7 +16,7 @@ type IAccountUsecase interface {
 	GetAccount(ctx context.Context, id string) (*model.Account, error)
 	Write(ctx context.Context, g *model.Account) (*model.Account, error)
 	Count(ctx context.Context, filter *model.AccountFilter) (int64, error)
-	GetList(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error)
+	GetList(ctx context.Context, filter *model.AccountFilter, page hsql.IPaging) ([]*model.Account, error)
 	Update(ctx context.Context, patch *model.AccountPatch) error
 }
 

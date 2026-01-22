@@ -4,59 +4,50 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/go-helper/apierr"
-	"gitlab.com/wenill/go-helper/hdb"
-	"go.mongodb.org/mongo-driver/v2/mongo"
+	"gitlab.com/wenill/go-helper/hsql"
 )
 
 type IData interface {
-	Main() *mongo.Database
-	Slave() *mongo.Database
+	Main() *hsql.Client
 }
 
 var _ IData = (*Data)(nil)
 
 // Data .
 type Data struct {
-	main  *mongo.Database
-	slave *mongo.Database
-	log   *log.Helper
+	main *hsql.Client
+	log  *log.Helper
 }
 
-func (d Data) Main() *mongo.Database {
+func (d Data) Main() *hsql.Client {
 	return d.main
-}
-
-func (d Data) Slave() *mongo.Database {
-	return d.slave
 }
 
 // NewData .
 func NewData(c *conf.Data, cf *conf.Config, l log.Logger) (*Data, func(), error) {
-	cmdCf := c.GetDatabases()["main"]
-	slaveCf := c.GetDatabases()["slave"]
-	if cmdCf == nil || slaveCf == nil {
-		return nil, nil, apierr.NewInternalServer("mongodb config not found", "1000")
+	mainCf := c.GetDatabases()["main"]
+	if mainCf == nil {
+		return nil, nil, apierr.NewInternalServer("database config not found", "E3003")
 	}
 
-	configs := map[string]hdb.IDatabaseConfig{
-		"main": &hdb.Config{
-			ConnCf: cmdCf,
-			Tracer: cf.Tracer,
+	config := &hsql.Config{
+		ConnCf: &hsql.ConnectionConfig{
+			Driver:        hsql.DriverType(mainCf.GetDriver()),
+			Source:        mainCf.GetSource(),
+			ReplicaSource: mainCf.GetReplicaSource(),
+			Database:      mainCf.GetDatabase(),
+			LogLevel:      mainCf.GetLogLevel(),
 		},
-		"slave": &hdb.Config{
-			ConnCf: slaveCf,
-			Tracer: cf.Tracer,
-		},
+		Tracer: cf.Tracer,
 	}
 
-	clients, closeFn, err := hdb.NewMongoDBClients(configs)
+	client, cleanup, err := hsql.NewClient(config, log.NewHelper(l))
 	if err != nil {
-		panic(err)
+		return nil, nil, err
 	}
 
 	return &Data{
-		main:  clients["main"].Database(cmdCf.GetDatabase()),
-		slave: clients["slave"].Database(slaveCf.GetDatabase()),
-		log:   log.NewHelper(l),
-	}, closeFn, nil
+		main: client,
+		log:  log.NewHelper(l),
+	}, cleanup, nil
 }

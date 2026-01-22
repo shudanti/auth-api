@@ -2,6 +2,8 @@ package data
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/go-kratos/kratos/v2/log"
@@ -9,57 +11,49 @@ import (
 	"gitlab.com/wenill/auth-api/internal/entity"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/apierr"
-	"gitlab.com/wenill/go-helper/hdb"
+	"gitlab.com/wenill/go-helper/hsql"
 	"gitlab.com/wenill/go-helper/util/umap"
-	"gitlab.com/wenill/go-helper/util/uvar"
-	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 type AccountRepo struct {
-	*hdb.MongoRepository[entity.Account]
-	data        IData
-	log         *log.Helper
-	counterRepo CounterRepo
+	*hsql.Repository[entity.Account, string]
+	data IData
+	log  *log.Helper
 }
 
 // NewAccountRepo .
-func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config, counterRepo *CounterRepo) *AccountRepo {
+func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config) *AccountRepo {
 	logHelper := log.NewHelper(log.With(logger, "repo", "account"))
-	coll := data.Main().Collection(entity.AccountCollectionName)
 
-	ret := &AccountRepo{
-		MongoRepository: hdb.NewMongoRepository[entity.Account](coll, logHelper),
-		data:            data,
-		log:             logHelper,
-	}
+	// Initialize Generic Repository
+	// autoIncrement=false because we handle UUID generation or rely on DB default
+	repo := hsql.NewRepository[entity.Account, string](
+		data.Main(),
+		logHelper,
+		entity.AccountTableName,
+		"id",
+		false,
+	)
 
-	err := ret.Migrate(context.Background(), cf)
-	if err != nil {
-		panic(err)
+	return &AccountRepo{
+		Repository: repo,
+		data:       data,
+		log:        logHelper,
 	}
-
-	id, err := counterRepo.getNewId(context.Background(), entity.AccountCollectionName)
-	if err != nil {
-		return nil
-	}
-	print(id)
-	return ret
 }
 
 func (r *AccountRepo) Save(ctx context.Context, g *model.Account) (*model.Account, error) {
 	g.UpdatedAt = time.Now().UTC()
 	g.CreatedAt = time.Now().UTC()
-	account, err := model.ToAccountEntity(g)
-	if err != nil {
-		return nil, err
-	}
-	oid, err := r.Create(ctx, account)
-	if err != nil {
-		return nil, err
-	}
 
-	g.ID = oid.Hex()
+	accountEntity := model.ToAccountEntity(g)
+
+	// Use CreateReturningID for Postgres to get the generated ID if not set
+	id, err := r.CreateReturningID(ctx, accountEntity)
+	if err != nil {
+		return nil, err
+	}
+	g.ID = id
 	return g, nil
 }
 
@@ -83,11 +77,12 @@ func (r *AccountRepo) Update(ctx context.Context, in *model.AccountPatch) error 
 
 	patch.Add("updated_at", time.Now().UTC())
 
-	return r.MongoRepository.Update(ctx, in.Id, patch.Build())
+	return r.UpdateByID(ctx, in.Id, patch.Build())
 }
 
 func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*model.Account, error) {
-	acc, err := r.FindOneByFilter(ctx, map[string]interface{}{"username": username})
+	query := hsql.NewQuery().Eq("username", username)
+	acc, err := r.FindOneByQuery(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +90,8 @@ func (r *AccountRepo) FindByUsername(ctx context.Context, username string) (*mod
 }
 
 func (r *AccountRepo) FindByEmail(ctx context.Context, email string) (*model.Account, error) {
-	acc, err := r.FindOneByFilter(ctx, map[string]interface{}{"email": email})
+	query := hsql.NewQuery().Eq("email", email)
+	acc, err := r.FindOneByQuery(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +99,8 @@ func (r *AccountRepo) FindByEmail(ctx context.Context, email string) (*model.Acc
 }
 
 func (r *AccountRepo) FindByPhone(ctx context.Context, phone string) (*model.Account, error) {
-	acc, err := r.FindOneByFilter(ctx, map[string]interface{}{"phone": phone})
+	query := hsql.NewQuery().Eq("phone", phone)
+	acc, err := r.FindOneByQuery(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -119,95 +116,137 @@ func (r *AccountRepo) FindById(ctx context.Context, id string) (*model.Account, 
 }
 
 func (r *AccountRepo) Count(ctx context.Context, filter *model.AccountFilter) (int64, error) {
-	accFilter, err := r.getFilter(filter)
+	query, err := r.buildQuery(filter)
 	if err != nil {
 		return 0, err
 	}
-	return r.MongoRepository.Count(ctx, accFilter)
+	return r.CountByQuery(ctx, query)
 }
 
-func (r *AccountRepo) CountOr(ctx context.Context, filter *model.AccountFilter) (int64, error) {
-	accFilter, err := r.getFilterOr(filter)
-	if err != nil {
-		return 0, err
+func (r *AccountRepo) CheckIfExistsByUniqueKey(ctx context.Context, username, email, phone string, kind int32) (bool, error) {
+	// Build a raw SQL query with OR conditions for each non-empty identifier
+	// Each identifier is unique per kind
+	db := r.Repository.DB()
+
+	var conditions []string
+	var args []interface{}
+	argIdx := 0
+
+	if username != "" {
+		argIdx++
+		conditions = append(conditions, fmt.Sprintf("(username = $%d AND kind = $%d)", argIdx, argIdx+1))
+		args = append(args, username, kind)
+		argIdx++
 	}
-	return r.MongoRepository.Count(ctx, accFilter)
+	if email != "" {
+		argIdx++
+		conditions = append(conditions, fmt.Sprintf("(email = $%d AND kind = $%d)", argIdx, argIdx+1))
+		args = append(args, email, kind)
+		argIdx++
+	}
+	if phone != "" {
+		argIdx++
+		conditions = append(conditions, fmt.Sprintf("(phone = $%d AND kind = $%d)", argIdx, argIdx+1))
+		args = append(args, phone, kind)
+		argIdx++
+	}
+
+	if len(conditions) == 0 {
+		return false, nil
+	}
+
+	query := fmt.Sprintf("SELECT 1 FROM %s WHERE %s LIMIT 1", entity.AccountTableName, strings.Join(conditions, " OR "))
+
+	return hsql.Exists(ctx, r.log, db, query, args...)
 }
 
-func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error) {
-	var accounts []*entity.Account
-	accFilter, err := r.getFilter(filter)
+func (r *AccountRepo) ListAll(ctx context.Context, filter *model.AccountFilter, page hsql.IPaging) ([]*model.Account, error) {
+	query, err := r.buildQuery(filter)
 	if err != nil {
 		return nil, err
 	}
 
-	projection := options.Find().SetProjection(bson.D{
-		{"password", 0},
-	})
-	err = hdb.GetList(ctx, r.log, r.Collection(), &accounts, accFilter, page, projection)
+	// Exclude password field
+	// hsql.Query doesn't strictly support exclusion logic easily in builder if we want "Select * except password"
+	// without listing all other columns manually.
+	// But `model.Account` has `json:"password"` so it's fine if we fetch it and it's hashed.
+	// However, to follow partial retrieval optimization:
+	query = query.Columns("id", "name", "username", "email", "phone", "kind", "plan", "status", "scopes", "created_at", "updated_at", "deleted_at")
 
+	if page != nil {
+		query = query.Paging(page)
+	}
+
+	accounts, err := r.FindByQuery(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	return uvar.ConvertList(accounts, model.EntityToAccountDto), nil
+
+	// Convert entities to DTOs
+	var result []*model.Account
+	for _, acc := range accounts {
+		// hsql returns []T not []*T
+		// So we take address of acc
+		temp := acc
+		result = append(result, model.EntityToAccountDto(&temp))
+	}
+	return result, nil
 }
 
 func (r *AccountRepo) UsernameExists(ctx context.Context, username string) (bool, error) {
-	return r.ExistsByFilter(ctx, map[string]interface{}{"username": username})
+	return r.ExistsByQuery(ctx, hsql.NewQuery().Eq("username", username))
 }
 
-func (r *AccountRepo) getFilter(filter *model.AccountFilter) (map[string]interface{}, error) {
+func (r *AccountRepo) buildQuery(filter *model.AccountFilter) (hsql.Query, error) {
 	if filter == nil {
-		return nil, apierr.NewInternalServer("account patch is nil", "1000")
+		return hsql.Query{}, apierr.NewInternalServer("account filter is nil", "1000")
 	}
 
-	objIds, err := hdb.GetListObjectId(filter.Ids)
-	if err != nil {
-		return nil, err
+	q := hsql.NewQuery()
+
+	if len(filter.Ids) > 0 {
+		q = q.In("id", convertToInterfaceSlice(filter.Ids)...)
+	}
+	if filter.Username != nil {
+		q = q.Eq("username", *filter.Username)
+	}
+	if filter.Email != nil {
+		q = q.Eq("email", *filter.Email)
+	}
+	if filter.Phone != nil {
+		q = q.Eq("phone", *filter.Phone)
+	}
+	if filter.Kind != nil {
+		q = q.Eq("kind", *filter.Kind)
+	}
+	if filter.Plan != nil {
+		q = q.Eq("plan", *filter.Plan)
+	}
+	if filter.Status != nil {
+		q = q.Eq("status", *filter.Status)
 	}
 
-	accFilter := umap.NewMapBuilder().
-		AddIfNotNil("username", filter.Username).
-		AddIfNotNil("email", filter.Email).
-		AddIfNotNil("phone", filter.Phone).
-		AddIfNotNil("kind", filter.Kind).
-		AddIfNotNil("plan", filter.Plan).
-		AddIfNotNil("status", filter.Status).
-		AddIfNotNil("username_kind_key", filter.UsernameKindKey).
-		AddIfNotNil("email_kind_key", filter.EmailKindKey).
-		AddIfNotNil("phone_kind_key", filter.PhoneKindKey).
-		AddTimeRangeFilter("created_at", filter.FromTime, filter.ToTime)
-
-	if objIds != nil {
-		accFilter.Add("_id", hdb.QueryIn(objIds))
+	if filter.FromTime != nil {
+		q = q.Gte("created_at", *filter.FromTime)
+	}
+	if filter.ToTime != nil {
+		q = q.Lte("created_at", *filter.ToTime)
 	}
 
 	if filter.Name != nil {
-		accFilter.Add("name", hdb.QueryLike(*filter.Name))
+		q = q.Like("name", "%"+*filter.Name+"%")
 	}
-	if filter.Usernames != nil {
-		accFilter.Add("username", hdb.QueryIn(filter.Usernames))
+	if len(filter.Usernames) > 0 {
+		q = q.In("username", convertToInterfaceSlice(filter.Usernames)...)
 	}
 
-	return accFilter.Build(), nil
+	return q, nil
 }
 
-func (r *AccountRepo) getFilterOr(filter *model.AccountFilter) (map[string]interface{}, error) {
-	andFilter, err := r.getFilter(filter)
-	if err != nil {
-		return nil, err
+func convertToInterfaceSlice[T any](slice []T) []interface{} {
+	interfaces := make([]interface{}, len(slice))
+	for i, v := range slice {
+		interfaces[i] = v
 	}
-
-	var orList []interface{}
-	for k, v := range andFilter {
-		orList = append(orList, map[string]interface{}{k: v})
-	}
-
-	if len(orList) == 0 {
-		return map[string]interface{}{}, nil
-	}
-
-	return map[string]interface{}{
-		"$or": orList,
-	}, nil
+	return interfaces
 }

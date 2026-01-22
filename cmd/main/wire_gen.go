@@ -34,8 +34,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	if err != nil {
 		return nil, nil, err
 	}
-	counterRepo := data.NewCounterRepo(dataData, logger)
-	accountRepo := data.NewAccountRepo(dataData, logger, config, counterRepo)
+	accountRepo := data.NewAccountRepo(dataData, logger, config)
 	messageClient, cleanup2, err := data.NewMessageClient(confData)
 	if err != nil {
 		cleanup()

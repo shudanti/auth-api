@@ -31,6 +31,7 @@ message Data {
   message Database {
     string driver = 1 [json_name = "driver"];
     string source = 2 [json_name = "source"];
+    string replica_source = 5 [json_name = "replica_source"];
     int32 log_level = 3 [json_name = "log_level"];
     optional string database = 4;
   }

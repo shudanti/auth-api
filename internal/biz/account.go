@@ -6,7 +6,7 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
-	"gitlab.com/wenill/go-helper/hdb"
+	"gitlab.com/wenill/go-helper/hsql"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/account"
 	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 )
@@ -22,8 +22,8 @@ type IAccountRepo interface {
 	FindByEmail(context.Context, string) (*model.Account, error)
 	FindByPhone(context.Context, string) (*model.Account, error)
 	Count(context.Context, *model.AccountFilter) (int64, error)
-	CountOr(context.Context, *model.AccountFilter) (int64, error)
-	ListAll(context.Context, *model.AccountFilter, hdb.IPaging) ([]*model.Account, error)
+	CheckIfExistsByUniqueKey(context.Context, string, string, string, int32) (bool, error)
+	ListAll(context.Context, *model.AccountFilter, hsql.IPaging) ([]*model.Account, error)
 	UsernameExists(context.Context, string) (bool, error)
 	FindById(context.Context, string) (*model.Account, error)
 }
@@ -126,7 +126,7 @@ func (uc *AccountUsecase) GetAccount(ctx context.Context, id string) (*model.Acc
 	return account, err
 }
 
-func (uc *AccountUsecase) GetList(ctx context.Context, filter *model.AccountFilter, page hdb.IPaging) ([]*model.Account, error) {
+func (uc *AccountUsecase) GetList(ctx context.Context, filter *model.AccountFilter, page hsql.IPaging) ([]*model.Account, error) {
 	accounts, err := uc.repo.ListAll(ctx, filter, page)
 	return accounts, err
 }
