@@ -1,0 +1,92 @@
+package biz
+
+import (
+	"context"
+
+	"github.com/stretchr/testify/mock"
+	"gitlab.com/wenill/auth-api/internal/model"
+	"gitlab.com/wenill/go-helper/hsql"
+)
+
+// AccountRepoMock is a mock of IAccountRepo
+type AccountRepoMock struct {
+	mock.Mock
+}
+
+func (m *AccountRepoMock) Save(ctx context.Context, acc *model.Account) (*model.Account, error) {
+	args := m.Called(ctx, acc)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.Account), args.Error(1)
+}
+
+func (m *AccountRepoMock) Update(ctx context.Context, patch *model.AccountPatch) error {
+	args := m.Called(ctx, patch)
+	return args.Error(0)
+}
+
+func (m *AccountRepoMock) FindByUsername(ctx context.Context, username string) (*model.Account, error) {
+	args := m.Called(ctx, username)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.Account), args.Error(1)
+}
+
+func (m *AccountRepoMock) FindByEmail(ctx context.Context, email string) (*model.Account, error) {
+	args := m.Called(ctx, email)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.Account), args.Error(1)
+}
+
+func (m *AccountRepoMock) FindByPhone(ctx context.Context, phone string) (*model.Account, error) {
+	args := m.Called(ctx, phone)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.Account), args.Error(1)
+}
+
+func (m *AccountRepoMock) Count(ctx context.Context, filter *model.AccountFilter) (int64, error) {
+	args := m.Called(ctx, filter)
+	return args.Get(0).(int64), args.Error(1)
+}
+
+func (m *AccountRepoMock) CheckIfExistsByUniqueKey(ctx context.Context, username, email, phone string, kind int32) (bool, error) {
+	args := m.Called(ctx, username, email, phone, kind)
+	return args.Bool(0), args.Error(1)
+}
+
+func (m *AccountRepoMock) ListAll(ctx context.Context, filter *model.AccountFilter, paging hsql.IPaging) ([]*model.Account, error) {
+	args := m.Called(ctx, filter, paging)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*model.Account), args.Error(1)
+}
+
+func (m *AccountRepoMock) UsernameExists(ctx context.Context, username string) (bool, error) {
+	args := m.Called(ctx, username)
+	return args.Bool(0), args.Error(1)
+}
+
+func (m *AccountRepoMock) FindById(ctx context.Context, id string) (*model.Account, error) {
+	args := m.Called(ctx, id)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.Account), args.Error(1)
+}
+
+// AccountProducerMock is a mock of IAccountProducer
+type AccountProducerMock struct {
+	mock.Mock
+}
+
+func (m *AccountProducerMock) PublishAccountCreated(ctx context.Context, acc *model.Account) error {
+	args := m.Called(ctx, acc)
+	return args.Error(0)
+}
