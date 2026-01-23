@@ -32,7 +32,7 @@ func NewAccountRepo(data *Data, logger log.Logger, cf *conf.Config) *AccountRepo
 		logHelper,
 		entity.AccountTableName,
 		"id",
-		false,
+		true,
 	)
 
 	return &AccountRepo{

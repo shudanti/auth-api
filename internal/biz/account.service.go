@@ -9,13 +9,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// check if account exists by unique identifiers (username, email, phone) per kind
-func (uc *AccountUsecase) CheckIfAccountExists(ctx context.Context, g *model.Account) (bool, error) {
-	return uc.repo.CheckIfExistsByUniqueKey(ctx, g.Username, g.Email, g.Phone, g.Kind)
-}
-
 func (uc *AccountUsecase) Create(ctx context.Context, g *model.Account) (*model.Account, error) {
-	exists, err := uc.CheckIfAccountExists(ctx, g)
+	exists, err := uc.repo.CheckIfExistsByUniqueKey(ctx, g.Username, g.Email, g.Phone, g.Kind)
 	if err != nil {
 		return nil, err
 	}
