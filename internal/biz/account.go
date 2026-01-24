@@ -41,12 +41,19 @@ func NewAccountUsecase(
 	logger log.Logger,
 	cf *conf.Config,
 ) *AccountUsecase {
-	return &AccountUsecase{
+	uc := &AccountUsecase{
 		repo:     repo,
 		producer: producer,
 		log:      log.NewHelper(log.With(logger, "biz", "account")),
 		cf:       cf,
 	}
+
+	// Create first account if no accounts exist
+	if err := uc.createFirstAccountIfNotExist(context.Background()); err != nil {
+		uc.log.Warnf("Failed to create first account: %v", err)
+	}
+
+	return uc
 }
 
 func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *pb.CreateAccountRequest) (*pb.CreateAccountReply, error) {
@@ -138,5 +145,41 @@ func (uc *AccountUsecase) Count(ctx context.Context, filter *model.AccountFilter
 
 func (uc *AccountUsecase) Update(ctx context.Context, patch *model.AccountPatch) error {
 	err := uc.repo.Update(ctx, patch)
+	return err
+}
+
+func (uc *AccountUsecase) createFirstAccountIfNotExist(ctx context.Context) error {
+	// Check if any accounts exist
+	count, err := uc.repo.Count(ctx, &model.AccountFilter{})
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+
+	// Get credentials from config
+	username := uc.cf.Auth.ClientId
+	password := uc.cf.Auth.ClientSecret
+
+	if username == "" || password == "" {
+		uc.log.Warn("Skipping first account creation: client_id or client_secret not configured")
+		return nil
+	}
+
+	// Create account
+	_, err = uc.Create(ctx, &model.Account{
+		Name:     "Auth Api Service",
+		Username: username,
+		Password: password, // Plain password, will be hashed in uc.Create
+		Scopes:   []string{"admin", "service"},
+		Kind:     int32(enumsc.UserKind_SERVICE),
+		Plan:     int32(enumsc.Plan_NONE),
+		Status:   int32(enumsc.AccountStatus_ENABLE),
+	})
+
+	if err == nil {
+		uc.log.Info("First account created successfully")
+	}
 	return err
 }

@@ -18,7 +18,7 @@ type Account struct {
 	Kind      int32      `db:"kind"`
 	Plan      int32      `db:"plan"`
 	Status    int32      `db:"status"`
-	Scopes    []string   `db:"scopes"` // Changed to Scopes
+	Scopes    []string   `db:"scopes"`
 	CreatedAt time.Time  `db:"created_at"`
 	UpdatedAt time.Time  `db:"updated_at"`
 	DeletedAt *time.Time `db:"deleted_at"`
