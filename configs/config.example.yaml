@@ -7,16 +7,11 @@ server:
     timeout: 60s
 data:
   databases:
-    command_db:
+    main:
       driver: postgres
-      source: postgresql://user:postgres@host.docker.internal:5432/wenill-product
-    slave_db:
-      driver: postgres
-      source: postgresql://user:postgres@host.docker.internal:5433/wenill-product
-    query_db:
-      driver: mongodb
-      source: mongodb://localhost:27017
-      database: wenill-product
+      source: postgres://user:xxxx@127.0.0.1:5432/auth-api?sslmode=disable
+      database: auth-api
+      replica_source: postgres://user:xxxx@127.0.0.1:5433/auth-api?sslmode=disable
   redis:
     addr: 127.0.0.1:46379
     read_timeout: 0.2s
