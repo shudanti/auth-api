@@ -1,5 +1,4 @@
 {
-  "E3003": "database config not found",
   "A1000": "account patch is nil",
   "A1001": "Account exists",
   "A1002": "password is required",
