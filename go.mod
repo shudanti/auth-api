@@ -14,7 +14,7 @@ require (
 	github.com/stretchr/testify v1.11.1
 	github.com/testcontainers/testcontainers-go v0.40.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.40.0
-	gitlab.com/wenill/go-helper v0.0.0-20260124171811-1aa562323005
+	gitlab.com/wenill/go-helper v0.0.0-20260125030132-0b1144043ea4
 	gitlab.com/wenill/protobuf-go v0.0.0-20260124151132-05a2ca9d8501
 	go.opentelemetry.io/otel/trace v1.39.0
 	go.uber.org/automaxprocs v1.6.0
@@ -103,5 +103,3 @@ require (
 	google.golang.org/grpc v1.74.2 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace gitlab.com/wenill/go-helper => ../go-helper
