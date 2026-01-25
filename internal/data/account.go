@@ -59,7 +59,7 @@ func (r *AccountRepo) Save(ctx context.Context, g *model.Account) (*model.Accoun
 
 func (r *AccountRepo) Update(ctx context.Context, in *model.AccountPatch) error {
 	if in == nil {
-		return apierr.NewInternalServer("account patch is nil", "1000")
+		return apierr.NewInternalServer("account patch is nil", "A1000") // herror:ignore
 	}
 
 	patch := umap.NewMapBuilder().
@@ -199,7 +199,7 @@ func (r *AccountRepo) UsernameExists(ctx context.Context, username string) (bool
 
 func (r *AccountRepo) buildQuery(filter *model.AccountFilter) (hsql.Query, error) {
 	if filter == nil {
-		return hsql.Query{}, apierr.NewInternalServer("account filter is nil", "1000")
+		return hsql.Query{}, apierr.NewInternalServer("account filter is nil", "A1000") // herror:ignore
 	}
 
 	q := hsql.NewQuery()

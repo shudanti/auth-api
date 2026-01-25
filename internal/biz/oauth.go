@@ -181,7 +181,7 @@ func (uc *OAuthUsecase) Login(ctx context.Context, g *model.Account) (*model.Acc
 
 	if err != nil {
 		if errors.IsNotFound(err) {
-			return nil, apierr.NewBadRequest("account or password not match", "1003")
+			return nil, apierr.NewBadRequest("account or password not match", "A1004") // herror:ignore
 		}
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func (uc *OAuthUsecase) Login(ctx context.Context, g *model.Account) (*model.Acc
 	storedPassword := []byte(account.Password)
 	err = bcrypt.CompareHashAndPassword(storedPassword, password)
 	if err != nil {
-		return nil, apierr.NewBadRequest("account or password not match", "1003")
+		return nil, apierr.NewBadRequest("account or password not match", "A1004") // herror:ignore
 	}
 
 	uc.log.WithContext(ctx).Infow("login_success", account.Username)

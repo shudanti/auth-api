@@ -188,20 +188,20 @@ func (s *AccountService) toAccountPb(dto *model.Account) *pb.ListAccountReply_It
 
 func validateCreateMemberAccountRequest(req *pb.CreateMemberAccountRequest, claim hclaims.IClaims) error {
 	if req == nil {
-		return apierr.NewInternalServer("request cannot be nil", "1000")
+		return apierr.NewInternalServer("request cannot be nil", "A1000") // herror:ignore
 	}
 	if req.Password == "" {
-		return apierr.NewBadRequest("password is required", "1000")
+		return apierr.NewBadRequest("password is required", "A1002") // herror:ignore
 	}
 	if req.Name == "" {
-		return apierr.NewBadRequest("name is required", "1000")
+		return apierr.NewBadRequest("name is required", "A1002") // herror:ignore
 	}
 	if req.Email == "" && req.Phone == "" && req.Username == "" {
-		return apierr.NewBadRequest("email or phone or username is required", "1000")
+		return apierr.NewBadRequest("email or phone or username is required", "A1002") // herror:ignore
 	}
 
 	if req.Kind == enumsc.UserKind_ADMIN && claim.GetKind() != int32(enumsc.UserKind_ADMIN) {
-		return apierr.NewForbidden("only admin can create admin", "1000")
+		return apierr.NewForbidden("only admin can create admin", "A1003")
 	}
 
 	return nil
@@ -209,17 +209,17 @@ func validateCreateMemberAccountRequest(req *pb.CreateMemberAccountRequest, clai
 
 func validateCreateAccountRequest(req *pb.CreateAccountRequest) error {
 	if req == nil {
-		return apierr.NewInternalServer("request cannot be nil", "1000")
+		return apierr.NewInternalServer("request cannot be nil", "A1000") // herror:ignore
 	}
 
 	switch req.Kind {
 	case enumsc.UserKind_ADMIN:
 		if req.Username == "" {
-			return apierr.NewBadRequest("username is required", "1000")
+			return apierr.NewBadRequest("username is required", "A1002") // herror:ignore
 		}
 	case enumsc.UserKind_USER, enumsc.UserKind_STORE, enumsc.UserKind_MERCHANT, enumsc.UserKind_BRAND, enumsc.UserKind_STAFF, enumsc.UserKind_PARTNER:
 		if req.Email == "" && req.Phone == "" {
-			return apierr.NewBadRequest("email or phone is required", "1000")
+			return apierr.NewBadRequest("email or phone is required", "A1002") // herror:ignore
 		}
 	}
 

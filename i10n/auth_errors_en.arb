@@ -1,0 +1,9 @@
+{
+  "E3003": "database config not found",
+  "A1000": "account patch is nil",
+  "A1001": "Account exists",
+  "A1002": "password is required",
+  "A1003": "only admin can create admin",
+  "A1004": "account or password not match",
+  "A1005": "database config not found"
+}

@@ -15,7 +15,7 @@ func (uc *AccountUsecase) Create(ctx context.Context, g *model.Account) (*model.
 		return nil, err
 	}
 	if exists {
-		return nil, apierr.NewBadRequest("Account exists", "1000")
+		return nil, apierr.NewBadRequest("Account exists", "A1001")
 	}
 
 	password := []byte(g.Password)

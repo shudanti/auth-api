@@ -35,7 +35,7 @@ func (d Data) Main() *hsql.Client {
 func NewData(c *conf.Data, cf *conf.Config, l log.Logger) (*Data, func(), error) {
 	mainCf := c.GetDatabases()["main"]
 	if mainCf == nil {
-		return nil, nil, apierr.NewInternalServer("database config not found", "E3003")
+		return nil, nil, apierr.NewInternalServer("database config not found", "A1005")
 	}
 
 	// Run migrations
