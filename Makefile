@@ -51,10 +51,23 @@ doc:
 build:
 	mkdir -p bin/ && GOWORK=off go build -ldflags "-X main.Version=$(VERSION)" -o ./bin/ ./...
 
-.PHONY: tests
-# run tests
-tests:
-	go test -v -tags=integration ./...
+.PHONY: test
+# run unit tests
+test:
+	go test -v -race ./...
+
+.PHONY: test-all
+# run all tests including integration (requires Docker)
+test-all:
+	go test -v -race -tags=integration ./...
+
+# check error codes against ARB file
+check-errors:
+	@go run gitlab.com/wenill/go-helper/tools/check_error_codes .
+
+# auto-add new error codes to ARB file
+errors:
+	@go run gitlab.com/wenill/go-helper/tools/check_error_codes --arb i10n/auth_errors_en.arb --fix .
 
 .PHONY: generate
 # generate
