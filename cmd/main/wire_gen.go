@@ -41,16 +41,24 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		return nil, nil, err
 	}
 	tracerProvider := client.NewTracer(config)
-	oAuthUsecase := biz.NewOauthUsecase(accountRepo, logger, config)
-	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
-	iOauthService, cleanup3, err := client.NewBaseAuthService(logger, config, oauthService)
+	identityClient, cleanup3, err := client.NewIdentityClient(clients, logger)
 	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	oAuthUsecase := biz.NewOauthUsecase(accountRepo, identityClient, logger, config)
+	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
+	iOauthService, cleanup4, err := client.NewBaseAuthService(logger, config, oauthService)
+	if err != nil {
+		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
 	iSystemInfo, err := client.NewSystemInfo(iOauthService)
 	if err != nil {
+		cleanup4()
 		cleanup3()
 		cleanup2()
 		cleanup()
@@ -65,6 +73,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	hmbrokerServer := server.NewConsumerServer(sampleConsumes)
 	app := newApp(logger, grpcServer, httpServer, hmbrokerServer)
 	return app, func() {
+		cleanup4()
 		cleanup3()
 		cleanup2()
 		cleanup()

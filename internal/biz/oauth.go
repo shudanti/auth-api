@@ -21,23 +21,30 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+type IIdentityClient interface {
+	GetUser(ctx context.Context, userID string) (map[string]string, error)
+}
+
 type OAuthUsecase struct {
-	repo       IAccountRepo
-	log        *log.Helper
-	cf         *conf.Config
-	publicKey  ed25519.PublicKey
-	privateKey ed25519.PrivateKey
+	repo           IAccountRepo
+	identityClient IIdentityClient
+	log            *log.Helper
+	cf             *conf.Config
+	publicKey      ed25519.PublicKey
+	privateKey     ed25519.PrivateKey
 }
 
 func NewOauthUsecase(
 	repo IAccountRepo,
+	identityClient IIdentityClient,
 	logger log.Logger,
 	cf *conf.Config,
 ) *OAuthUsecase {
 	return &OAuthUsecase{
-		repo: repo,
-		log:  log.NewHelper(log.With(logger, "biz", "oauth")),
-		cf:   cf,
+		repo:           repo,
+		identityClient: identityClient,
+		log:            log.NewHelper(log.With(logger, "biz", "oauth")),
+		cf:             cf,
 	}
 }
 
@@ -53,12 +60,18 @@ func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTok
 		return nil, err
 	}
 
-	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey())
+	// Fetch user data from identity-api
+	userData, err := uc.identityClient.GetUser(ctx, acc.ID)
+	if err != nil {
+		uc.log.WithContext(ctx).Warnf("failed to get user data from identity: %v", err)
+	}
+
+	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData)
 	if err != nil {
 		return nil, err
 	}
 
-	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey())
+	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +96,11 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 	if err != nil {
 		return nil, err
 	}
-	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey())
+
+	// Use data from refresh token if available
+	userData := claims.GetData()
+
+	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +113,7 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 	}, nil
 }
 
-func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string) (string, int32, error) {
+func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]string) (string, int32, error) {
 	expire := time.Hour
 
 	scopesHash, err := hscope.EncodeScopes(account.Scopes)
@@ -112,6 +129,7 @@ func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey s
 		ScopesHash: scopesHash,
 		Version:    uc.cf.GetAuth().GetVersion(),
 		TokenType:  htoken.AccessTokenType,
+		Data:       data,
 		BaseToken: htoken.BaseToken{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(expire)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -129,12 +147,13 @@ func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey s
 	return ss, int32(expire.Seconds()), nil
 }
 
-func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey string) (string, error) {
+func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey string, data map[string]string) (string, error) {
 	expire := time.Now().Add(time.Hour * 24 * 30)
 	claims := htoken.RefreshTokenClaims{
 		UserID:    account.ID,
 		Username:  account.Username,
 		TokenType: htoken.RefreshTokenType,
+		Data:      data,
 		BaseToken: htoken.BaseToken{
 			ExpiresAt: jwt.NewNumericDate(expire),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

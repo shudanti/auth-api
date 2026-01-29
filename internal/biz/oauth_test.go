@@ -32,7 +32,9 @@ func TestOAuthUsecase_GetAccessToken(t *testing.T) {
 		},
 	}
 
-	uc := NewOauthUsecase(repo, logger, cf)
+	identityClient := new(IdentityClientMock)
+
+	uc := NewOauthUsecase(repo, identityClient, logger, cf)
 
 	t.Run("should get access token", func(t *testing.T) {
 		grantType := "password"
@@ -53,6 +55,7 @@ func TestOAuthUsecase_GetAccessToken(t *testing.T) {
 
 		ctx := context.Background()
 		repo.On("FindByUsername", ctx, "testuser").Return(expectedAcc, nil)
+		identityClient.On("GetUser", ctx, "123").Return(map[string]string{"role": "admin"}, nil)
 
 		res, err := uc.GetAccessToken(ctx, req)
 

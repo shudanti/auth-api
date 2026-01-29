@@ -20,6 +20,7 @@ func TestAccountUsecase_CreateAccount(t *testing.T) {
 	logger := log.NewStdLogger(io.Discard)
 	cf := &conf.Config{}
 
+	repo.On("Count", mock.Anything, mock.AnythingOfType("*model.AccountFilter")).Return(int64(1), nil)
 	uc := NewAccountUsecase(repo, producer, logger, cf)
 
 	t.Run("should create account successfully", func(t *testing.T) {
@@ -55,6 +56,7 @@ func TestAccountUsecase_GetAccount(t *testing.T) {
 	logger := log.NewStdLogger(io.Discard)
 	cf := &conf.Config{}
 
+	repo.On("Count", mock.Anything, mock.AnythingOfType("*model.AccountFilter")).Return(int64(1), nil)
 	uc := NewAccountUsecase(repo, producer, logger, cf)
 
 	t.Run("should get account successfully", func(t *testing.T) {

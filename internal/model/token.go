@@ -10,6 +10,7 @@ type RefreshToken struct {
 	AccountId    string
 	ExpiresIn    uint
 	Scope        string
+	Data         map[string]interface{}
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	DeletedAt    *time.Time

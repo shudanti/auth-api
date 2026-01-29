@@ -90,3 +90,16 @@ func (m *AccountProducerMock) PublishAccountCreated(ctx context.Context, acc *mo
 	args := m.Called(ctx, acc)
 	return args.Error(0)
 }
+
+// IdentityClientMock is a mock of IIdentityClient
+type IdentityClientMock struct {
+	mock.Mock
+}
+
+func (m *IdentityClientMock) GetUser(ctx context.Context, userID string) (map[string]string, error) {
+	args := m.Called(ctx, userID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(map[string]string), args.Error(1)
+}
