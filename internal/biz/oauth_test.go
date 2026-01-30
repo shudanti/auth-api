@@ -33,8 +33,9 @@ func TestOAuthUsecase_GetAccessToken(t *testing.T) {
 	}
 
 	identityClient := new(IdentityClientMock)
+	refreshTokenRepo := new(RefreshTokenRepoMock)
 
-	uc := NewOauthUsecase(repo, identityClient, logger, cf)
+	uc := NewOauthUsecase(repo, refreshTokenRepo, identityClient, logger, cf)
 
 	t.Run("should get access token", func(t *testing.T) {
 		grantType := "password"

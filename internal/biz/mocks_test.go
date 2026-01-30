@@ -103,3 +103,21 @@ func (m *IdentityClientMock) GetUser(ctx context.Context, userID string) (map[st
 	}
 	return args.Get(0).(map[string]string), args.Error(1)
 }
+
+// RefreshTokenRepoMock
+type RefreshTokenRepoMock struct {
+	mock.Mock
+}
+
+func (m *RefreshTokenRepoMock) FindByID(ctx context.Context, id string) (*model.RefreshToken, error) {
+	args := m.Called(ctx, id)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.RefreshToken), args.Error(1)
+}
+
+func (m *RefreshTokenRepoMock) UpdateDataByUserIDAndMerchantID(ctx context.Context, userID, merchantID string, data map[string]interface{}) error {
+	args := m.Called(ctx, userID, merchantID, data)
+	return args.Error(0)
+}

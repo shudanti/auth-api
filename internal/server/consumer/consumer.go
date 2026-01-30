@@ -5,4 +5,7 @@ import (
 )
 
 // ProviderSet is biz providers.
-var ProviderSet = wire.NewSet(NewSampleConsumes)
+var ProviderSet = wire.NewSet(
+	NewSampleConsumes,
+	NewIdentityEventConsumer,
+)

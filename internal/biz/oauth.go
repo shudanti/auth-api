@@ -25,26 +25,34 @@ type IIdentityClient interface {
 	GetUser(ctx context.Context, userID string) (map[string]string, error)
 }
 
+type IRefreshTokenRepo interface {
+	FindByID(ctx context.Context, id string) (*model.RefreshToken, error)
+	UpdateDataByUserIDAndMerchantID(ctx context.Context, userID, merchantID string, data map[string]interface{}) error
+}
+
 type OAuthUsecase struct {
-	repo           IAccountRepo
-	identityClient IIdentityClient
-	log            *log.Helper
-	cf             *conf.Config
-	publicKey      ed25519.PublicKey
-	privateKey     ed25519.PrivateKey
+	repo             IAccountRepo
+	refreshTokenRepo IRefreshTokenRepo
+	identityClient   IIdentityClient
+	log              *log.Helper
+	cf               *conf.Config
+	publicKey        ed25519.PublicKey
+	privateKey       ed25519.PrivateKey
 }
 
 func NewOauthUsecase(
 	repo IAccountRepo,
+	refreshTokenRepo IRefreshTokenRepo,
 	identityClient IIdentityClient,
 	logger log.Logger,
 	cf *conf.Config,
 ) *OAuthUsecase {
 	return &OAuthUsecase{
-		repo:           repo,
-		identityClient: identityClient,
-		log:            log.NewHelper(log.With(logger, "biz", "oauth")),
-		cf:             cf,
+		repo:             repo,
+		refreshTokenRepo: refreshTokenRepo,
+		identityClient:   identityClient,
+		log:              log.NewHelper(log.With(logger, "biz", "oauth")),
+		cf:               cf,
 	}
 }
 
@@ -100,6 +108,26 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 	// Use data from refresh token if available
 	userData := claims.GetData()
 
+	// Check DB for updated data
+	var tokenID string
+	if c, ok := claims.(*htoken.RefreshTokenClaims); ok {
+		tokenID = c.TokenID
+	}
+
+	if tokenID != "" {
+		storedToken, err := uc.refreshTokenRepo.FindByID(ctx, tokenID)
+		if err == nil && storedToken != nil {
+			// Merge data or prefer stored data
+			// storedToken.Data is map[string]interface{}. Need conversion.
+			userData = make(map[string]string)
+			for k, v := range storedToken.Data {
+				userData[k] = cast.ToString(v)
+			}
+		} else {
+			uc.log.WithContext(ctx).Warnf("refresh token not found in db: %s", tokenID)
+		}
+	}
+
 	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData)
 	if err != nil {
 		return nil, err
@@ -111,6 +139,10 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 		ExpiresIn:   exp,
 		Scope:       "user",
 	}, nil
+}
+
+func (uc *OAuthUsecase) UpdateRefreshTokenData(ctx context.Context, userID, merchantID string, data map[string]interface{}) error {
+	return uc.refreshTokenRepo.UpdateDataByUserIDAndMerchantID(ctx, userID, merchantID, data)
 }
 
 func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]string) (string, int32, error) {

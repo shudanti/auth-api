@@ -24,4 +24,5 @@ type IOAuthUsecase interface {
 	GetAccessToken(ctx context.Context, req *pb2.GetAccessTokenRequest) (*pb2.GetAccessTokenReply, error)
 	RefreshToken(ctx context.Context, req *pb2.RefreshTokenRequest) (*pb2.RefreshTokenReply, error)
 	GenerateNewAuthKeyPair(_ context.Context) (ed25519.PublicKey, ed25519.PrivateKey, error)
+	UpdateRefreshTokenData(ctx context.Context, userID, merchantID string, data map[string]interface{}) error
 }

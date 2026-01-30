@@ -11,10 +11,14 @@ import (
 var ProviderSet = wire.NewSet(
 	NewData,
 	NewMessageClient,
+	// Repositories
 	NewAccountRepo,
 	wire.Bind(new(biz.IAccountRepo), new(*AccountRepo)),
+	NewRefreshTokenRepo,
+	wire.Bind(new(biz.IRefreshTokenRepo), new(*RefreshTokenRepo)),
 	client.ProviderSet,
 	producer.ProviderSet,
 )
 
 var _ biz.IAccountRepo = (*AccountRepo)(nil)
+var _ biz.IRefreshTokenRepo = (*RefreshTokenRepo)(nil)

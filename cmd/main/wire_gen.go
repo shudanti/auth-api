@@ -41,13 +41,14 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		return nil, nil, err
 	}
 	tracerProvider := client.NewTracer(config)
+	refreshTokenRepo := data.NewRefreshTokenRepo(dataData, logger, config)
 	identityClient, cleanup3, err := client.NewIdentityClient(clients, logger)
 	if err != nil {
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	oAuthUsecase := biz.NewOauthUsecase(accountRepo, identityClient, logger, config)
+	oAuthUsecase := biz.NewOauthUsecase(accountRepo, refreshTokenRepo, identityClient, logger, config)
 	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
 	iOauthService, cleanup4, err := client.NewBaseAuthService(logger, config, oauthService)
 	if err != nil {
@@ -70,7 +71,8 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	grpcServer := server.NewGRPCServer(confServer, healthService, config, accountService, oauthService, iOauthService, logger)
 	httpServer := server.NewHTTPServer(confServer, healthService, config, accountService, oauthService, iOauthService, logger)
 	sampleConsumes := consumer.NewSampleConsumes(messageClient, healthUsecase, logger)
-	hmbrokerServer := server.NewConsumerServer(sampleConsumes)
+	identityEventConsumer := consumer.NewIdentityEventConsumer(messageClient, logger, oAuthUsecase)
+	hmbrokerServer := server.NewConsumerServer(sampleConsumes, identityEventConsumer)
 	app := newApp(logger, grpcServer, httpServer, hmbrokerServer)
 	return app, func() {
 		cleanup4()
