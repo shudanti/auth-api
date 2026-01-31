@@ -1030,6 +1030,11 @@ github.com/yusufpapurcu/wmi v1.2.4 h1:zFUKzehAFReQwLys1b/iSMl+JQGSCSjtVqQn9bBrPo
 github.com/yusufpapurcu/wmi v1.2.4/go.mod h1:SBZ9tNy3G9/m5Oi98Zks0QjeHVDvuK0qfxQmPyzfmi0=
 github.com/zeebo/assert v1.3.0/go.mod h1:Pq9JiuJQpG8JLJdtkwrJESF0Foym2/D9XMU5ciN/wJ0=
 github.com/zeebo/xxh3 v1.0.2/go.mod h1:5NWz9Sef7zIDm2JHfFlcQvNekmcEl9ekUZQQKCYaDcA=
+gitlab.com/wenill/go-helper v0.0.0-20260130044605-f66eb1430ef0 h1:V37gMHUlf2mEYCWiaiBCqExaCzb3zIlKX2e9n/KlFYs=
+gitlab.com/wenill/go-helper v0.0.0-20260130044605-f66eb1430ef0/go.mod h1:7B4BDnIB2OhWDl1cXFaaTscW/bLjvRS7wkxU+Xc73Zs=
+gitlab.com/wenill/protobuf-go v0.0.0-20260126020253-aa92dcad6798/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
+gitlab.com/wenill/protobuf-go v0.0.0-20260131121849-9e31533d86ca h1:M3hxMv5m6iMzBFj9t3p9NRhsLaphVQDBF6OuEbRgbJk=
+gitlab.com/wenill/protobuf-go v0.0.0-20260131121849-9e31533d86ca/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
 go.opencensus.io v0.21.0/go.mod h1:mSImk1erAIZhrmZN+AvHh14ztQfjbGwt4TtuofqLduU=
 go.opencensus.io v0.22.0/go.mod h1:+kGneAE2xo2IficOXnaByMWTGM9T73dGwxeWcUqIpI8=
 go.opencensus.io v0.22.2/go.mod h1:yxeiOL68Rb0Xd1ddK5vPZ/oVn4vY4Ynel7k9FzqtOIw=
