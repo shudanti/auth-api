@@ -102,8 +102,10 @@ func (uc *AccountUsecase) getScopes(kind enumsc.UserKind) []string {
 		scopes = append(scopes, "user")
 	case enumsc.UserKind_SERVICE:
 		scopes = append(scopes, "service")
-	case enumsc.UserKind_STORE:
-		scopes = append(scopes, "store", "user")
+	case enumsc.UserKind_PARTNER:
+		scopes = append(scopes, "partner")
+	case enumsc.UserKind_GUEST:
+		scopes = append(scopes, "guest")
 	default:
 		scopes = []string{"user"}
 	}

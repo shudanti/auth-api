@@ -217,7 +217,11 @@ func validateCreateAccountRequest(req *pb.CreateAccountRequest) error {
 		if req.Username == "" {
 			return apierr.NewBadRequest("username is required", "A1002") // herror:ignore
 		}
-	case enumsc.UserKind_USER, enumsc.UserKind_STORE, enumsc.UserKind_MERCHANT, enumsc.UserKind_BRAND, enumsc.UserKind_STAFF, enumsc.UserKind_PARTNER:
+	case enumsc.UserKind_GUEST:
+		if req.Username == "" {
+			return apierr.NewBadRequest("username is required", "A1002") // herror:ignore
+		}
+	case enumsc.UserKind_USER, enumsc.UserKind_PARTNER:
 		if req.Email == "" && req.Phone == "" {
 			return apierr.NewBadRequest("email or phone is required", "A1002") // herror:ignore
 		}
