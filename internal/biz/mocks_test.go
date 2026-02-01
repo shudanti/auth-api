@@ -104,6 +104,14 @@ func (m *IdentityClientMock) GetUser(ctx context.Context, userID string) (map[st
 	return args.Get(0).(map[string]string), args.Error(1)
 }
 
+func (m *IdentityClientMock) InspectMembership(ctx context.Context, userID, merchantID string, locationID *string) (*model.InspectMembershipResult, error) {
+	args := m.Called(ctx, userID, merchantID, locationID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.InspectMembershipResult), args.Error(1)
+}
+
 // RefreshTokenRepoMock
 type RefreshTokenRepoMock struct {
 	mock.Mock

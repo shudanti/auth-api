@@ -15,6 +15,7 @@ import (
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/apierr"
+	"gitlab.com/wenill/go-helper/hclaims"
 	"gitlab.com/wenill/go-helper/hscope"
 	"gitlab.com/wenill/go-helper/htoken"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
@@ -23,6 +24,7 @@ import (
 
 type IIdentityClient interface {
 	GetUser(ctx context.Context, userID string) (map[string]string, error)
+	InspectMembership(ctx context.Context, userID, merchantID string, locationID *string) (*model.InspectMembershipResult, error)
 }
 
 type IRefreshTokenRepo interface {
@@ -143,6 +145,72 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 
 func (uc *OAuthUsecase) UpdateRefreshTokenData(ctx context.Context, userID, merchantID string, data map[string]interface{}) error {
 	return uc.refreshTokenRepo.UpdateDataByUserIDAndMerchantID(ctx, userID, merchantID, data)
+}
+
+func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContextRequest) (*pb.SwitchContextReply, error) {
+	// Get user from context (validated by middleware)
+	claims, err := hclaims.GetRequireClaims(ctx)
+	if err != nil {
+		return nil, apierr.NewUnauthorized("invalid token", "A1010")
+	}
+
+	userID := claims.GetUserID()
+	merchantID := req.GetMerchantId()
+	var locationID *string
+	if req.LocationId != nil {
+		locationID = req.LocationId
+	}
+
+	// Validate membership via identity-api
+	membership, err := uc.identityClient.InspectMembership(ctx, userID, merchantID, locationID)
+	if err != nil {
+		uc.log.WithContext(ctx).Warnw("failed to inspect membership", "user_id", userID, "merchant_id", merchantID, "error", err)
+		return nil, apierr.NewInternalServer("failed to verify membership", "A1011")
+	}
+
+	if membership == nil || !membership.Valid {
+		return nil, apierr.NewForbidden("no access to this merchant", "A1012")
+	}
+
+	// Get account for token generation
+	acc, err := uc.repo.FindById(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Build scoped data (keys match MERCHANT_PLATFORM_DESIGN.md: mid, loc, rol)
+	data := map[string]string{
+		"mid": merchantID,
+		"rol": membership.Role,
+	}
+	if locationID != nil {
+		data["loc"] = *locationID
+	}
+
+	// Update refresh token data so future refreshes also return scoped tokens
+	dataForDB := map[string]interface{}{
+		"mid": merchantID,
+		"rol": membership.Role,
+	}
+	if locationID != nil {
+		dataForDB["loc"] = *locationID
+	}
+	if err := uc.refreshTokenRepo.UpdateDataByUserIDAndMerchantID(ctx, userID, merchantID, dataForDB); err != nil {
+		uc.log.WithContext(ctx).Warnw("failed to update refresh token data", "user_id", userID, "merchant_id", merchantID, "error", err)
+		// Non-fatal, continue with token generation
+	}
+
+	// Generate scoped access token
+	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), data)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.SwitchContextReply{
+		AccessToken: accessToken,
+		TokenType:   "Bearer",
+		ExpiresIn:   exp,
+	}, nil
 }
 
 func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]string) (string, int32, error) {

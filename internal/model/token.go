@@ -15,3 +15,11 @@ type RefreshToken struct {
 	UpdatedAt    time.Time
 	DeletedAt    *time.Time
 }
+
+// InspectMembershipResult contains the result of membership validation from identity-api
+type InspectMembershipResult struct {
+	Valid      bool
+	Role       string
+	MerchantID string
+	LocationID string
+}

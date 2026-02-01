@@ -3,11 +3,12 @@ package service
 import (
 	"context"
 	"encoding/base64"
+	"time"
+
 	"github.com/go-kratos/kratos/v2/log"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
 	"google.golang.org/protobuf/types/known/emptypb"
-	"time"
 )
 
 type OauthService struct {
@@ -62,4 +63,8 @@ func (s *OauthService) GenerateNewAuthKeyPair(ctx context.Context, _ *emptypb.Em
 			Version:    time.Now().Unix(),
 		},
 	}, nil
+}
+
+func (s *OauthService) SwitchContext(ctx context.Context, req *pb.SwitchContextRequest) (*pb.SwitchContextReply, error) {
+	return s.uc.SwitchContext(ctx, req)
 }

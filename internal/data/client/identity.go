@@ -7,6 +7,7 @@ import (
 	"github.com/go-kratos/kratos/v2/middleware/recovery"
 	"github.com/go-kratos/kratos/v2/transport/grpc"
 	"gitlab.com/wenill/auth-api/internal/conf"
+	"gitlab.com/wenill/auth-api/internal/model"
 	pbIdentity "gitlab.com/wenill/protobuf-go/pb/identity/identity"
 )
 
@@ -55,4 +56,38 @@ func (c *IdentityClient) GetUser(ctx context.Context, userID string) (map[string
 	}
 
 	return resp.GetData(), nil
+}
+
+func (c *IdentityClient) InspectMembership(ctx context.Context, userID, merchantID string, locationID *string) (*model.InspectMembershipResult, error) {
+	if c.client == nil {
+		c.log.Warn("identity client not configured, cannot inspect membership")
+		return nil, nil
+	}
+
+	req := &pbIdentity.InspectMembershipRequest{
+		UserId:     userID,
+		MerchantId: merchantID,
+	}
+	if locationID != nil {
+		req.LocationId = locationID
+	}
+
+	resp, err := c.client.InspectMembership(ctx, req)
+	if err != nil {
+		c.log.WithContext(ctx).Warnw("failed to inspect membership", "user_id", userID, "merchant_id", merchantID, "error", err)
+		return nil, err
+	}
+
+	result := &model.InspectMembershipResult{
+		Valid:      resp.GetValid(),
+		MerchantID: merchantID,
+	}
+	if locationID != nil {
+		result.LocationID = *locationID
+	}
+	if resp.GetMembership() != nil {
+		result.Role = resp.GetMembership().GetRole().String()
+	}
+
+	return result, nil
 }
