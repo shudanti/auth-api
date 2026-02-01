@@ -11,10 +11,10 @@ import (
 	"gitlab.com/wenill/go-helper/hmbroker"
 
 	"github.com/go-kratos/kratos/v2/config"
-	"github.com/go-kratos/kratos/v2/config/file"
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/go-kratos/kratos/v2/transport/grpc"
 	"github.com/go-kratos/kratos/v2/transport/http"
+	"gitlab.com/wenill/go-helper/hconfig"
 
 	_ "go.uber.org/automaxprocs"
 )
@@ -65,7 +65,7 @@ func main() {
 
 	c := config.New(
 		config.WithSource(
-			file.NewSource(flagconf),
+			hconfig.NewSource(flagconf),
 		),
 	)
 	defer c.Close()
