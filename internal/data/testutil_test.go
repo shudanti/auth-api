@@ -32,7 +32,7 @@ func SetupPostgres(t *testing.T, dbName string) *PostgresTestContainer {
 	ctx := context.Background()
 
 	pgContainer, err := postgres.Run(ctx,
-		"postgres:16-alpine",
+		"postgres:18-alpine",
 		postgres.WithDatabase(dbName),
 		postgres.WithUsername("user"),
 		postgres.WithPassword("password"),
