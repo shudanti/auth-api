@@ -14,8 +14,8 @@ require (
 	github.com/stretchr/testify v1.11.1
 	github.com/testcontainers/testcontainers-go v0.40.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.40.0
-	gitlab.com/wenill/go-helper v0.0.0-20260130044605-f66eb1430ef0
-	gitlab.com/wenill/protobuf-go v0.0.0-20260201074008-e43080aec520
+	gitlab.com/wenill/go-helper v0.0.0-20260204024526-64d849a2859a
+	gitlab.com/wenill/protobuf-go v0.0.0-20260205175033-f1289c63b5e1
 	go.opentelemetry.io/otel/trace v1.39.0
 	go.uber.org/automaxprocs v1.6.0
 	golang.org/x/crypto v0.47.0

@@ -55,7 +55,10 @@ func (c *IdentityClient) GetUser(ctx context.Context, userID string) (map[string
 		return make(map[string]string), nil // Non-fatal, return empty data
 	}
 
-	return resp.GetData(), nil
+	if resp.GetData() != nil {
+		return resp.GetData().GetData(), nil
+	}
+	return make(map[string]string), nil
 }
 
 func (c *IdentityClient) InspectMembership(ctx context.Context, userID, merchantID string, locationID *string) (*model.InspectMembershipResult, error) {
@@ -78,15 +81,20 @@ func (c *IdentityClient) InspectMembership(ctx context.Context, userID, merchant
 		return nil, err
 	}
 
+	data := resp.GetData()
+	if data == nil {
+		return nil, nil
+	}
+
 	result := &model.InspectMembershipResult{
-		Valid:      resp.GetValid(),
+		Valid:      data.GetValid(),
 		MerchantID: merchantID,
 	}
 	if locationID != nil {
 		result.LocationID = *locationID
 	}
-	if resp.GetMembership() != nil {
-		result.Role = resp.GetMembership().GetRole().String()
+	if data.GetMembership() != nil {
+		result.Role = data.GetMembership().GetRole().String()
 	}
 
 	return result, nil

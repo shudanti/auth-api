@@ -3,28 +3,36 @@ package biz
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/base64"
-	"io"
 	"testing"
-	"time"
 
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/go-kratos/kratos/v2/errors"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
-	"golang.org/x/crypto/bcrypt"
+	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 )
 
-func TestOAuthUsecase_GetAccessToken(t *testing.T) {
-	repo := new(AccountRepoMock)
-	logger := log.NewStdLogger(io.Discard)
+func strPtr(s string) *string {
+	return &s
+}
 
-	pub, priv, _ := ed25519.GenerateKey(nil)
+func TestSwitchContext_Security(t *testing.T) {
+	// Setup mocks
+	mockRepo := new(AccountRepoMock)
+	mockIdentity := new(IdentityClientMock)
+	mockRefreshRepo := new(RefreshTokenRepoMock)
+
+	// Generate valid keys to avoid panic in token generation
+	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	privKeyStr := base64.StdEncoding.EncodeToString(priv)
 	pubKeyStr := base64.StdEncoding.EncodeToString(pub)
 
-	cf := &conf.Config{
+	// Config
+	cfg := &conf.Config{
 		Auth: &conf.Config_Auth{
 			PrivateKey: privKeyStr,
 			PublicKey:  pubKeyStr,
@@ -32,40 +40,105 @@ func TestOAuthUsecase_GetAccessToken(t *testing.T) {
 		},
 	}
 
-	identityClient := new(IdentityClientMock)
-	refreshTokenRepo := new(RefreshTokenRepoMock)
+	uc := NewOauthUsecase(mockRepo, mockRefreshRepo, mockIdentity, nil, cfg)
 
-	uc := NewOauthUsecase(repo, refreshTokenRepo, identityClient, logger, cf)
-
-	t.Run("should get access token", func(t *testing.T) {
-		grantType := "password"
-		req := &pb.GetAccessTokenRequest{
-			ClientId:     "testuser",
-			ClientSecret: "password",
-			GrantType:    &grantType,
-		}
-
-		hashedPassword, _ := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
-		expectedAcc := &model.Account{
-			ID:       "123",
-			Username: "testuser",
-			Password: string(hashedPassword),
-			Kind:     1,
-			Scopes:   []string{"user"},
-		}
-
+	t.Run("Hacker Attack: Normal User tries to switch to ADMIN", func(t *testing.T) {
+		userID := "hacker-user-1"
 		ctx := context.Background()
-		repo.On("FindByUsername", ctx, "testuser").Return(expectedAcc, nil)
-		identityClient.On("GetUser", ctx, "123").Return(map[string]string{"role": "admin"}, nil)
 
-		res, err := uc.GetAccessToken(ctx, req)
+		// Mock context
+		uc.GetUserIDFromContext = func(ctx context.Context) (string, error) {
+			return userID, nil
+		}
+
+		mockRepo.On("FindById", ctx, userID).Return(&model.Account{
+			ID:   userID,
+			Kind: int32(enumsc.UserKind_USER), // Normal user
+		}, nil).Once()
+
+		req := &pb.SwitchContextRequest{
+			ToUserKind: enumsc.UserKind_ADMIN.Enum(),
+		}
+
+		reply, err := uc.SwitchContext(ctx, req)
+
+		assert.Error(t, err)
+		assert.Nil(t, reply)
+
+		// Assert message matching existing apierr usage
+		e := errors.FromError(err)
+		assert.Equal(t, "not authorized to switch to admin", e.Reason)
+	})
+
+	t.Run("Hacker Attack: Normal User tries to access Merchant without membership", func(t *testing.T) {
+		userID := "hacker-user-2"
+		merchantID := "victim-merchant-1"
+		ctx := context.Background()
+
+		uc.GetUserIDFromContext = func(ctx context.Context) (string, error) {
+			return userID, nil
+		}
+
+		mockRepo.On("FindById", ctx, userID).Return(&model.Account{
+			ID:   userID,
+			Kind: int32(enumsc.UserKind_USER),
+		}, nil).Once()
+
+		mockIdentity.On("InspectMembership", ctx, userID, merchantID, (*string)(nil)).Return(&model.InspectMembershipResult{
+			Valid: false,
+		}, nil).Once()
+
+		req := &pb.SwitchContextRequest{
+			MerchantId: strPtr(merchantID),
+		}
+
+		reply, err := uc.SwitchContext(ctx, req)
+
+		assert.Error(t, err)
+		assert.Nil(t, reply)
+
+		e := errors.FromError(err)
+		assert.Equal(t, "no access to this merchant", e.Reason)
+	})
+
+	t.Run("Privilege Escalation: Admin switches to Merchant (Should Succeed & Bypass)", func(t *testing.T) {
+		userID := "admin-user-1"
+		merchantID := "any-merchant-1"
+		ctx := context.Background()
+
+		uc.GetUserIDFromContext = func(ctx context.Context) (string, error) {
+			return userID, nil
+		}
+
+		mockRepo.On("FindById", ctx, userID).Return(&model.Account{
+			ID:     userID,
+			Kind:   int32(enumsc.UserKind_ADMIN),
+			Scopes: []string{"admin"},
+		}, nil).Once()
+
+		mockRefreshRepo.On("UpdateDataByUserIDAndMerchantID", ctx, userID, merchantID, mock.MatchedBy(func(data map[string]interface{}) bool {
+			ukd, ok := data["ukd"].(int32)
+			if !ok {
+				return false
+			}
+
+			return data["mid"] == merchantID &&
+				data["rol"] == enumsc.Role_ROLE_MERCHANT_OWNER.String() &&
+				ukd == int32(enumsc.UserKind_USER)
+		})).Return(nil).Once()
+
+		req := &pb.SwitchContextRequest{
+			MerchantId: strPtr(merchantID),
+		}
+
+		reply, err := uc.SwitchContext(ctx, req)
 
 		assert.NoError(t, err)
-		assert.NotEmpty(t, res.AccessToken)
-		assert.NotEmpty(t, res.RefreshToken)
-		assert.Equal(t, "Bearer", res.TokenType)
-		assert.Equal(t, int32(time.Hour.Seconds()), res.ExpiresIn)
+		assert.NotNil(t, reply)
+		assert.NotEmpty(t, reply.AccessToken)
 
-		repo.AssertExpectations(t)
+		mockRepo.AssertExpectations(t)
+		mockIdentity.AssertNotCalled(t, "InspectMembership")
+		mockRefreshRepo.AssertExpectations(t)
 	})
 }

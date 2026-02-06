@@ -19,6 +19,7 @@ import (
 	"gitlab.com/wenill/go-helper/hscope"
 	"gitlab.com/wenill/go-helper/htoken"
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
+	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -33,13 +34,14 @@ type IRefreshTokenRepo interface {
 }
 
 type OAuthUsecase struct {
-	repo             IAccountRepo
-	refreshTokenRepo IRefreshTokenRepo
-	identityClient   IIdentityClient
-	log              *log.Helper
-	cf               *conf.Config
-	publicKey        ed25519.PublicKey
-	privateKey       ed25519.PrivateKey
+	repo                 IAccountRepo
+	refreshTokenRepo     IRefreshTokenRepo
+	identityClient       IIdentityClient
+	log                  *log.Helper
+	cf                   *conf.Config
+	publicKey            ed25519.PublicKey
+	privateKey           ed25519.PrivateKey
+	GetUserIDFromContext func(ctx context.Context) (string, error)
 }
 
 func NewOauthUsecase(
@@ -55,6 +57,13 @@ func NewOauthUsecase(
 		identityClient:   identityClient,
 		log:              log.NewHelper(log.With(logger, "biz", "oauth")),
 		cf:               cf,
+		GetUserIDFromContext: func(ctx context.Context) (string, error) {
+			claims, err := hclaims.GetRequireClaims(ctx)
+			if err != nil {
+				return "", err
+			}
+			return claims.GetUserID(), nil
+		},
 	}
 }
 
@@ -125,6 +134,10 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 			for k, v := range storedToken.Data {
 				userData[k] = cast.ToString(v)
 			}
+			// Override account Kind if stored in refresh token data
+			if ukd, ok := storedToken.Data["ukd"]; ok {
+				acc.Kind = cast.ToInt32(ukd)
+			}
 		} else {
 			uc.log.WithContext(ctx).Warnf("refresh token not found in db: %s", tokenID)
 		}
@@ -149,39 +162,91 @@ func (uc *OAuthUsecase) UpdateRefreshTokenData(ctx context.Context, userID, merc
 
 func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContextRequest) (*pb.SwitchContextReply, error) {
 	// Get user from context (validated by middleware)
-	claims, err := hclaims.GetRequireClaims(ctx)
+	userID, err := uc.GetUserIDFromContext(ctx)
 	if err != nil {
 		return nil, apierr.NewUnauthorized("invalid token", "A1010")
 	}
 
-	userID := claims.GetUserID()
-	merchantID := req.GetMerchantId()
-	var locationID *string
-	if req.LocationId != nil {
-		locationID = req.LocationId
-	}
-
-	// Validate membership via identity-api
-	membership, err := uc.identityClient.InspectMembership(ctx, userID, merchantID, locationID)
-	if err != nil {
-		uc.log.WithContext(ctx).Warnw("failed to inspect membership", "user_id", userID, "merchant_id", merchantID, "error", err)
-		return nil, apierr.NewInternalServer("failed to verify membership", "A1011")
-	}
-
-	if membership == nil || !membership.Valid {
-		return nil, apierr.NewForbidden("no access to this merchant", "A1012")
-	}
-
-	// Get account for token generation
+	// Get account from DB to check Kind
 	acc, err := uc.repo.FindById(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
+	isAdmin := acc.Kind == int32(enumsc.UserKind_ADMIN)
+
+	// Branch 1: Switch to a specific UserKind (e.g., back to Admin)
+	if req.ToUserKind != nil {
+		targetKind := *req.ToUserKind
+
+		// Only allow switching to ADMIN if the user is actually an Admin
+		if targetKind == enumsc.UserKind_ADMIN {
+			if !isAdmin {
+				return nil, apierr.NewForbidden("not authorized to switch to admin", "A1013")
+			}
+
+			// Clear context in refresh token
+			emptyData := map[string]interface{}{
+				"mid": nil,
+				"loc": nil,
+				"rol": nil,
+				"ukd": nil,
+			}
+			if err := uc.refreshTokenRepo.UpdateDataByUserIDAndMerchantID(ctx, userID, "", emptyData); err != nil {
+				uc.log.WithContext(ctx).Warnw("failed to clear refresh token data", "user_id", userID, "error", err)
+			}
+
+			// Generate Admin token with no scoped data
+			accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil)
+			if err != nil {
+				return nil, err
+			}
+
+			return &pb.SwitchContextReply{
+				AccessToken: accessToken,
+				TokenType:   "Bearer",
+				ExpiresIn:   exp,
+			}, nil
+		}
+
+		// For other UserKind switches, fall through to merchant logic or return error
+		return nil, apierr.NewBadRequest("unsupported user kind for switch", "A1014")
+	}
+
+	// Branch 2: Switch to Merchant context
+	merchantID := req.GetMerchantId()
+	if merchantID == "" {
+		return nil, apierr.NewBadRequest("merchant_id is required", "A1015")
+	}
+
+	var locationID *string
+	if req.LocationId != nil {
+		locationID = req.LocationId
+	}
+
+	var role string
+
+	// Admin bypass: Admins can switch to any merchant without membership
+	if isAdmin {
+		role = enumsc.Role_ROLE_MERCHANT_OWNER.String()
+	} else {
+		// Normal user: Validate membership via identity-api
+		membership, err := uc.identityClient.InspectMembership(ctx, userID, merchantID, locationID)
+		if err != nil {
+			uc.log.WithContext(ctx).Warnw("failed to inspect membership", "user_id", userID, "merchant_id", merchantID, "error", err)
+			return nil, apierr.NewInternalServer("failed to verify membership", "A1011")
+		}
+
+		if membership == nil || !membership.Valid {
+			return nil, apierr.NewForbidden("no access to this merchant", "A1012")
+		}
+		role = membership.Role
+	}
+
 	// Build scoped data (keys match MERCHANT_PLATFORM_DESIGN.md: mid, loc, rol)
 	data := map[string]string{
 		"mid": merchantID,
-		"rol": membership.Role,
+		"rol": role,
 	}
 	if locationID != nil {
 		data["loc"] = *locationID
@@ -190,18 +255,28 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 	// Update refresh token data so future refreshes also return scoped tokens
 	dataForDB := map[string]interface{}{
 		"mid": merchantID,
-		"rol": membership.Role,
+		"rol": role,
 	}
 	if locationID != nil {
 		dataForDB["loc"] = *locationID
+	}
+	// Store UserKind so refresh tokens use the switched Kind
+	if isAdmin {
+		dataForDB["ukd"] = int32(enumsc.UserKind_USER)
 	}
 	if err := uc.refreshTokenRepo.UpdateDataByUserIDAndMerchantID(ctx, userID, merchantID, dataForDB); err != nil {
 		uc.log.WithContext(ctx).Warnw("failed to update refresh token data", "user_id", userID, "merchant_id", merchantID, "error", err)
 		// Non-fatal, continue with token generation
 	}
 
+	// When switching to merchant context, the access token Kind should be USER
+	accForToken := *acc
+	if isAdmin {
+		accForToken.Kind = int32(enumsc.UserKind_USER)
+	}
+
 	// Generate scoped access token
-	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), data)
+	accessToken, exp, err := uc.GenerateAccessToken(&accForToken, uc.cf.GetAuth().GetPrivateKey(), data)
 	if err != nil {
 		return nil, err
 	}
