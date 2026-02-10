@@ -19,7 +19,7 @@ type IdentityClient struct {
 func NewIdentityClient(cf *conf.Clients, logger log.Logger) (*IdentityClient, func(), error) {
 	logHelper := log.NewHelper(log.With(logger, "client", "identity"))
 
-	identityConf, ok := cf.Connections["identity"]
+	identityConf, ok := cf.Connections["identity_api"]
 	if !ok || identityConf.GetGrpc() == nil {
 		logHelper.Info("identity client not configured, GetUser will be unavailable")
 		return &IdentityClient{log: logHelper}, func() {}, nil
