@@ -42,16 +42,35 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	}
 	tracerProvider := client.NewTracer(config)
 	refreshTokenRepo := data.NewRefreshTokenRepo(dataData, logger, config)
-	oAuthUsecase := biz.NewOauthUsecase(accountRepo, refreshTokenRepo, logger, config)
-	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
-	iOauthService, cleanup3, err := client.NewBaseAuthService(logger, config, oauthService)
+	serviceTokenUsecase := biz.NewServiceTokenUsecase(accountRepo, refreshTokenRepo, logger, config)
+	serviceTokenService := service.NewServiceTokenService(serviceTokenUsecase, logger, config)
+	serviceTokenAuthService, cleanup3, err := client.NewServiceTokenClient(logger, config, serviceTokenService)
 	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	identityClient, cleanup4, err := client.NewIdentityClient(clients, logger, tracerProvider, serviceTokenAuthService)
+	if err != nil {
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	oAuthUsecase := biz.NewOauthUsecase(accountRepo, refreshTokenRepo, identityClient, logger, config)
+	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
+	iOauthService, cleanup5, err := client.NewBaseAuthService(logger, config, oauthService)
+	if err != nil {
+		cleanup4()
+		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
 	iSystemInfo, err := client.NewSystemInfo(iOauthService)
 	if err != nil {
+		cleanup5()
+		cleanup4()
 		cleanup3()
 		cleanup2()
 		cleanup()
@@ -65,24 +84,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	sampleConsumes := consumer.NewSampleConsumes(messageClient, healthUsecase, logger)
 	identityEventConsumer := consumer.NewIdentityEventConsumer(messageClient, logger, oAuthUsecase)
 	hmbrokerServer := server.NewConsumerServer(sampleConsumes, identityEventConsumer)
-	serviceTokenUsecase := biz.NewServiceTokenUsecase(accountRepo, refreshTokenRepo, logger, config)
-	serviceTokenService := service.NewServiceTokenService(serviceTokenUsecase, logger, config)
-	serviceTokenAuthService, cleanup4, err := client.NewServiceTokenClient(logger, config, serviceTokenService)
-	if err != nil {
-		cleanup3()
-		cleanup2()
-		cleanup()
-		return nil, nil, err
-	}
-	identityClient, cleanup5, err := client.NewIdentityClient(clients, logger, tracerProvider, serviceTokenAuthService)
-	if err != nil {
-		cleanup4()
-		cleanup3()
-		cleanup2()
-		cleanup()
-		return nil, nil, err
-	}
-	app := newApp(logger, grpcServer, httpServer, hmbrokerServer, oAuthUsecase, identityClient)
+	app := newApp(logger, grpcServer, httpServer, hmbrokerServer)
 	return app, func() {
 		cleanup5()
 		cleanup4()

@@ -17,6 +17,7 @@ var ProviderSet = wire.NewSet(
 	NewRefreshTokenRepo,
 	wire.Bind(new(biz.IRefreshTokenRepo), new(*RefreshTokenRepo)),
 	client.ProviderSet,
+	wire.Bind(new(biz.IIdentityClient), new(*client.IdentityClient)),
 	producer.ProviderSet,
 )
 

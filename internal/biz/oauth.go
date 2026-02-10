@@ -46,19 +46,17 @@ type OAuthUsecase struct {
 func NewOauthUsecase(
 	repo IAccountRepo,
 	refreshTokenRepo IRefreshTokenRepo,
+	identityClient IIdentityClient,
 	logger log.Logger,
 	cf *conf.Config,
 ) *OAuthUsecase {
 	return &OAuthUsecase{
 		repo:             repo,
 		refreshTokenRepo: refreshTokenRepo,
+		identityClient:   identityClient,
 		log:              log.NewHelper(log.With(logger, "biz", "oauth")),
 		cf:               cf,
 	}
-}
-
-func (uc *OAuthUsecase) SetIdentityClient(c IIdentityClient) {
-	uc.identityClient = c
 }
 
 func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTokenRequest) (*pb.GetAccessTokenReply, error) {
@@ -73,10 +71,13 @@ func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTok
 		return nil, err
 	}
 
-	// Fetch user data from identity-api
-	userData, err := uc.identityClient.GetUser(ctx, acc.ID)
-	if err != nil {
-		uc.log.WithContext(ctx).Warnf("failed to get user data from identity: %v", err)
+	// Fetch user data from identity-api (may be nil during bootstrap)
+	var userData map[string]string
+	if uc.identityClient != nil {
+		userData, err = uc.identityClient.GetUser(ctx, acc.ID)
+		if err != nil {
+			uc.log.WithContext(ctx).Warnf("failed to get user data from identity: %v", err)
+		}
 	}
 
 	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData)
