@@ -71,21 +71,12 @@ func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTok
 		return nil, err
 	}
 
-	// Fetch user data from identity-api (may be nil during bootstrap)
-	var userData map[string]string
-	if uc.identityClient != nil {
-		userData, err = uc.identityClient.GetUser(ctx, acc.ID)
-		if err != nil {
-			uc.log.WithContext(ctx).Warnf("failed to get user data from identity: %v", err)
-		}
-	}
-
-	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData)
+	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil)
 	if err != nil {
 		return nil, err
 	}
 
-	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData)
+	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil)
 	if err != nil {
 		return nil, err
 	}
