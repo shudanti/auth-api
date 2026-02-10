@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"gitlab.com/wenill/go-helper/hmbroker"
+	enumsc "gitlab.com/wenill/protobuf-go/pb/enumsc"
 	pb "gitlab.com/wenill/protobuf-go/pb/identity/event"
 )
 
@@ -37,7 +38,7 @@ func TestIdentityEventConsumer_HandleMembershipChanged(t *testing.T) {
 	event := &pb.MembershipChanged{
 		UserId:     "u1",
 		MerchantId: "m1",
-		Role:       "admin",
+		Role:       enumsc.Role_ROLE_MERCHANT_OWNER,
 	}
 
 	msg := &hmbroker.TypedMessage[*pb.MembershipChanged]{
@@ -45,7 +46,7 @@ func TestIdentityEventConsumer_HandleMembershipChanged(t *testing.T) {
 		Subject: "test",
 	}
 
-	mockService.On("UpdateRefreshTokenData", ctx, "u1", "m1", map[string]interface{}{"rol": "admin"}).Return(nil)
+	mockService.On("UpdateRefreshTokenData", ctx, "u1", "m1", map[string]interface{}{"rol": enumsc.Role_ROLE_MERCHANT_OWNER}).Return(nil)
 
 	err := consumer.HandleMembershipChanged(ctx, msg)
 
