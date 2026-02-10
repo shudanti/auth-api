@@ -59,3 +59,18 @@ func (r *RefreshTokenRepo) FindByID(ctx context.Context, id string) (*model.Refr
 		DeletedAt:    e.DeletedAt,
 	}, nil
 }
+
+func (r *RefreshTokenRepo) Save(ctx context.Context, token *model.RefreshToken) error {
+	entity := &entity.RefreshToken{
+		ID:           token.ID,
+		RefreshToken: token.RefreshToken,
+		AccountId:    token.AccountId,
+		ExpiresIn:    token.ExpiresIn,
+		Scope:        token.Scope,
+		Data:         token.Data,
+		CreatedAt:    token.CreatedAt,
+		UpdatedAt:    token.UpdatedAt,
+		DeletedAt:    token.DeletedAt,
+	}
+	return r.Repository.Create(ctx, entity)
+}

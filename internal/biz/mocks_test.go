@@ -129,3 +129,8 @@ func (m *RefreshTokenRepoMock) UpdateDataByUserIDAndMerchantID(ctx context.Conte
 	args := m.Called(ctx, userID, merchantID, data)
 	return args.Error(0)
 }
+
+func (m *RefreshTokenRepoMock) Save(ctx context.Context, token *model.RefreshToken) error {
+	args := m.Called(ctx, token)
+	return args.Error(0)
+}

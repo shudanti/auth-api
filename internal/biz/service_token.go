@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/apierr"
@@ -103,12 +104,19 @@ func (uc *ServiceTokenUsecase) GenerateAccessToken(account *model.Account, priva
 
 func (uc *ServiceTokenUsecase) GenerateRefreshToken(account *model.Account, privateKey string, data map[string]string) (string, error) {
 	expire := time.Now().Add(time.Hour * 24 * 30)
+	uuidV7, err := uuid.NewV7()
+	if err != nil {
+		return "", err
+	}
+	tokenID := uuidV7.String()
+
 	claims := htoken.RefreshTokenClaims{
 		UserID:    account.ID,
 		Username:  account.Username,
 		TokenType: htoken.RefreshTokenType,
 		Data:      data,
 		BaseToken: htoken.BaseToken{
+			TokenID:   tokenID,
 			ExpiresAt: jwt.NewNumericDate(expire),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
@@ -119,6 +127,27 @@ func (uc *ServiceTokenUsecase) GenerateRefreshToken(account *model.Account, priv
 	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, &claims)
 	ss, err := token.SignedString(ed25519.PrivateKey(privateKeyBytes))
 	if err != nil {
+		return "", err
+	}
+
+	dataInterface := make(map[string]interface{})
+	for k, v := range data {
+		dataInterface[k] = v
+	}
+
+	refreshToken := &model.RefreshToken{
+		ID:           tokenID,
+		RefreshToken: ss,
+		AccountId:    account.ID,
+		ExpiresIn:    uint(expire.Unix()),
+		Scope:        "service",
+		Data:         dataInterface,
+		CreatedAt:    time.Now().UTC(),
+		UpdatedAt:    time.Now().UTC(),
+	}
+
+	if err := uc.refreshTokenRepo.Save(context.Background(), refreshToken); err != nil {
+		uc.log.Warnf("failed to save refresh token to db: %v", err)
 		return "", err
 	}
 
