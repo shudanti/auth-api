@@ -4,11 +4,12 @@ import (
 	"context"
 
 	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/middleware/recovery"
-	"github.com/go-kratos/kratos/v2/transport/grpc"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
+	"gitlab.com/wenill/go-helper/hclient"
+	"gitlab.com/wenill/go-helper/hoauth"
 	pbIdentity "gitlab.com/wenill/protobuf-go/pb/identity/identity"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type IdentityClient struct {
@@ -16,7 +17,7 @@ type IdentityClient struct {
 	log    *log.Helper
 }
 
-func NewIdentityClient(cf *conf.Clients, logger log.Logger) (*IdentityClient, func(), error) {
+func NewIdentityClient(cf *conf.Clients, logger log.Logger, tp trace.TracerProvider, authSvc hoauth.IOauthService) (*IdentityClient, func(), error) {
 	logHelper := log.NewHelper(log.With(logger, "client", "identity"))
 
 	identityConf, ok := cf.Connections["identity_api"]
@@ -25,22 +26,32 @@ func NewIdentityClient(cf *conf.Clients, logger log.Logger) (*IdentityClient, fu
 		return &IdentityClient{log: logHelper}, func() {}, nil
 	}
 
-	conn, err := grpc.DialInsecure(
-		context.Background(),
-		grpc.WithEndpoint(identityConf.GetGrpc().Address),
-		grpc.WithMiddleware(
-			recovery.Recovery(),
-		),
-	)
+	addr := identityConf.GetGrpc().GetAddress()
+	opts := []hclient.Option{
+		hclient.WithAddress(addr),
+		hclient.WithTracer(tp),
+		hclient.WithMiddleware(authSvc.RefreshTokenHandler()),
+	}
+
+	if identityConf.GetGrpc().GetTimeout() != nil {
+		opts = append(opts, hclient.WithTimeout(identityConf.GetGrpc().GetTimeout().AsDuration()))
+	}
+
+	if hclient.IsInternalConnection(addr) {
+		opts = append(opts, hclient.WithInsecure())
+	} else {
+		opts = append(opts, hclient.WithTLS(""))
+	}
+
+	client, cleanup, err := hclient.NewClient(context.Background(), pbIdentity.NewIdentityServiceClient, opts...)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	client := pbIdentity.NewIdentityServiceClient(conn)
 	return &IdentityClient{
 		client: client,
 		log:    logHelper,
-	}, func() { conn.Close() }, nil
+	}, cleanup, nil
 }
 
 func (c *IdentityClient) GetUser(ctx context.Context, userID string) (map[string]string, error) {

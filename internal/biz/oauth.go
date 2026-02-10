@@ -46,17 +46,19 @@ type OAuthUsecase struct {
 func NewOauthUsecase(
 	repo IAccountRepo,
 	refreshTokenRepo IRefreshTokenRepo,
-	identityClient IIdentityClient,
 	logger log.Logger,
 	cf *conf.Config,
 ) *OAuthUsecase {
 	return &OAuthUsecase{
 		repo:             repo,
 		refreshTokenRepo: refreshTokenRepo,
-		identityClient:   identityClient,
 		log:              log.NewHelper(log.With(logger, "biz", "oauth")),
 		cf:               cf,
 	}
+}
+
+func (uc *OAuthUsecase) SetIdentityClient(c IIdentityClient) {
+	uc.identityClient = c
 }
 
 func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTokenRequest) (*pb.GetAccessTokenReply, error) {

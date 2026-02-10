@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-kratos/kratos/v2"
 	"github.com/go-kratos/kratos/v2/middleware/tracing"
+	"gitlab.com/wenill/auth-api/internal/biz"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/go-helper/hlog"
 	"gitlab.com/wenill/go-helper/hmbroker"
@@ -14,6 +15,7 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/go-kratos/kratos/v2/transport/grpc"
 	"github.com/go-kratos/kratos/v2/transport/http"
+	"gitlab.com/wenill/auth-api/internal/data/client"
 	"gitlab.com/wenill/go-helper/hconfig"
 
 	_ "go.uber.org/automaxprocs"
@@ -35,7 +37,9 @@ func init() {
 	flag.StringVar(&flagconf, "conf", "../../configs", "config path, eg: -conf config.yaml")
 }
 
-func newApp(logger log.Logger, gs *grpc.Server, hs *http.Server, cs *hmbroker.Server) *kratos.App {
+func newApp(logger log.Logger, gs *grpc.Server, hs *http.Server, cs *hmbroker.Server, uc *biz.OAuthUsecase, idClient *client.IdentityClient) *kratos.App {
+	uc.SetIdentityClient(idClient)
+
 	return kratos.New(
 		kratos.ID(id),
 		kratos.Name(Name),
