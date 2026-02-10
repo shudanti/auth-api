@@ -709,8 +709,6 @@ github.com/fogleman/gg v1.2.1-0.20190220221249-0403632d5b90/go.mod h1:R/bRT+9gY/
 github.com/fogleman/gg v1.3.0/go.mod h1:R/bRT+9gY/C5z7JzPU0zXsXHKM4/ayA+zqcVNZzPa1k=
 github.com/frankban/quicktest v1.14.6 h1:7Xjx+VpznH+oBnejlPUj8oUpdxnVs4f8XU8WnHkI4W8=
 github.com/frankban/quicktest v1.14.6/go.mod h1:4ptaffx2x8+WTWXmUCuVU6aPUX1/Mz7zb5vbUoiM6w0=
-github.com/fsnotify/fsnotify v1.6.0 h1:n+5WquG0fcWoWp6xPWfHdbskMCQaFnG6PfBrh1Ky4HY=
-github.com/fsnotify/fsnotify v1.6.0/go.mod h1:sl3t1tCWJFWoRz9R8WJCbQihKKwmorjAbSClcnxKAGw=
 github.com/georgysavva/scany/v2 v2.1.4 h1:nrzHEJ4oQVRoiKmocRqA1IyGOmM/GQOEsg9UjMR5Ip4=
 github.com/georgysavva/scany/v2 v2.1.4/go.mod h1:fqp9yHZzM/PFVa3/rYEC57VmDx+KDch0LoqrJzkvtos=
 github.com/ghodss/yaml v1.0.0/go.mod h1:4dBDuWmgqj2HViK6kFavaiC9ZROes6MMH2rRYeMEF04=
@@ -1030,16 +1028,10 @@ github.com/yusufpapurcu/wmi v1.2.4 h1:zFUKzehAFReQwLys1b/iSMl+JQGSCSjtVqQn9bBrPo
 github.com/yusufpapurcu/wmi v1.2.4/go.mod h1:SBZ9tNy3G9/m5Oi98Zks0QjeHVDvuK0qfxQmPyzfmi0=
 github.com/zeebo/assert v1.3.0/go.mod h1:Pq9JiuJQpG8JLJdtkwrJESF0Foym2/D9XMU5ciN/wJ0=
 github.com/zeebo/xxh3 v1.0.2/go.mod h1:5NWz9Sef7zIDm2JHfFlcQvNekmcEl9ekUZQQKCYaDcA=
-gitlab.com/wenill/go-helper v0.0.0-20260130044605-f66eb1430ef0 h1:V37gMHUlf2mEYCWiaiBCqExaCzb3zIlKX2e9n/KlFYs=
-gitlab.com/wenill/go-helper v0.0.0-20260130044605-f66eb1430ef0/go.mod h1:7B4BDnIB2OhWDl1cXFaaTscW/bLjvRS7wkxU+Xc73Zs=
 gitlab.com/wenill/go-helper v0.0.0-20260204024526-64d849a2859a h1:zjiUgIShwjGkXCxfYfACkLyFQcjrE3mrujmhO+1fei8=
 gitlab.com/wenill/go-helper v0.0.0-20260204024526-64d849a2859a/go.mod h1:7B4BDnIB2OhWDl1cXFaaTscW/bLjvRS7wkxU+Xc73Zs=
-gitlab.com/wenill/protobuf-go v0.0.0-20260131121849-9e31533d86ca h1:M3hxMv5m6iMzBFj9t3p9NRhsLaphVQDBF6OuEbRgbJk=
-gitlab.com/wenill/protobuf-go v0.0.0-20260131121849-9e31533d86ca/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
-gitlab.com/wenill/protobuf-go v0.0.0-20260201074008-e43080aec520 h1:gyIc8ENIV2/fNTvEUkIkueVaiKusrqZh27bAXA5nQOs=
-gitlab.com/wenill/protobuf-go v0.0.0-20260201074008-e43080aec520/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
-gitlab.com/wenill/protobuf-go v0.0.0-20260205175033-f1289c63b5e1 h1:uTuV92mXR9mrLHiXO6BC9BWMT653qz4P/WDCB1Tpt3w=
-gitlab.com/wenill/protobuf-go v0.0.0-20260205175033-f1289c63b5e1/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
+gitlab.com/wenill/protobuf-go v0.0.0-20260206032918-fe79bd5ac3e9 h1:yKoq9KRgRGU6vegTMQg+dW/0jziNb40rwZi5T4Bc598=
+gitlab.com/wenill/protobuf-go v0.0.0-20260206032918-fe79bd5ac3e9/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
 go.opencensus.io v0.21.0/go.mod h1:mSImk1erAIZhrmZN+AvHh14ztQfjbGwt4TtuofqLduU=
 go.opencensus.io v0.22.0/go.mod h1:+kGneAE2xo2IficOXnaByMWTGM9T73dGwxeWcUqIpI8=
 go.opencensus.io v0.22.2/go.mod h1:yxeiOL68Rb0Xd1ddK5vPZ/oVn4vY4Ynel7k9FzqtOIw=
@@ -1327,7 +1319,6 @@ golang.org/x/sys v0.0.0-20220722155257-8c9f86f7a55f/go.mod h1:oPkhp1MJrh7nUepCBc
 golang.org/x/sys v0.0.0-20220728004956-3c1f35247d10/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
 golang.org/x/sys v0.0.0-20220811171246-fbc7d0a398ab/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
 golang.org/x/sys v0.0.0-20220829200755-d48e67d00261/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
-golang.org/x/sys v0.0.0-20220908164124-27713097b956/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
 golang.org/x/sys v0.2.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
 golang.org/x/sys v0.4.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
 golang.org/x/sys v0.5.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
