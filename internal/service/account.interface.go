@@ -27,3 +27,10 @@ type IOAuthUsecase interface {
 	GenerateNewAuthKeyPair(_ context.Context) (ed25519.PublicKey, ed25519.PrivateKey, error)
 	UpdateRefreshTokenData(ctx context.Context, userID, merchantID string, data map[string]interface{}) error
 }
+
+type IServiceTokenUsecase interface {
+	GetAccessToken(ctx context.Context, req *pb2.GetAccessTokenRequest) (*pb2.GetAccessTokenReply, error)
+	RefreshToken(ctx context.Context, req *pb2.RefreshTokenRequest) (*pb2.RefreshTokenReply, error)
+	SwitchContext(ctx context.Context, req *pb2.SwitchContextRequest) (*pb2.SwitchContextReply, error)
+	GenerateNewAuthKeyPair(_ context.Context) (ed25519.PublicKey, ed25519.PrivateKey, error)
+}

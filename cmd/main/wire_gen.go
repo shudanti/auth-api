@@ -65,8 +65,18 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	sampleConsumes := consumer.NewSampleConsumes(messageClient, healthUsecase, logger)
 	identityEventConsumer := consumer.NewIdentityEventConsumer(messageClient, logger, oAuthUsecase)
 	hmbrokerServer := server.NewConsumerServer(sampleConsumes, identityEventConsumer)
-	identityClient, cleanup4, err := client.NewIdentityClient(clients, logger, tracerProvider, iOauthService)
+	serviceTokenUsecase := biz.NewServiceTokenUsecase(accountRepo, refreshTokenRepo, logger, config)
+	serviceTokenService := service.NewServiceTokenService(serviceTokenUsecase, logger, config)
+	serviceTokenAuthService, cleanup4, err := client.NewServiceTokenClient(logger, config, serviceTokenService)
 	if err != nil {
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	identityClient, cleanup5, err := client.NewIdentityClient(clients, logger, tracerProvider, serviceTokenAuthService)
+	if err != nil {
+		cleanup4()
 		cleanup3()
 		cleanup2()
 		cleanup()
@@ -74,6 +84,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	}
 	app := newApp(logger, grpcServer, httpServer, hmbrokerServer, oAuthUsecase, identityClient)
 	return app, func() {
+		cleanup5()
 		cleanup4()
 		cleanup3()
 		cleanup2()

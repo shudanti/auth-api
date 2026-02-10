@@ -11,4 +11,5 @@ var ProviderSet = wire.NewSet(
 	NewAccountService,
 	NewOauthService,
 	wire.Bind(new(oauthpb.OauthServer), new(*OauthService)),
+	NewServiceTokenService,
 )

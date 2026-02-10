@@ -7,7 +7,6 @@ import (
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/hclient"
-	"gitlab.com/wenill/go-helper/hoauth"
 	pbIdentity "gitlab.com/wenill/protobuf-go/pb/identity/identity"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -17,7 +16,7 @@ type IdentityClient struct {
 	log    *log.Helper
 }
 
-func NewIdentityClient(cf *conf.Clients, logger log.Logger, tp trace.TracerProvider, authSvc hoauth.IOauthService) (*IdentityClient, func(), error) {
+func NewIdentityClient(cf *conf.Clients, logger log.Logger, tp trace.TracerProvider, authSvc ServiceTokenAuthService) (*IdentityClient, func(), error) {
 	logHelper := log.NewHelper(log.With(logger, "client", "identity"))
 
 	identityConf, ok := cf.Connections["identity_api"]
