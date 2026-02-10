@@ -34,14 +34,13 @@ type IRefreshTokenRepo interface {
 }
 
 type OAuthUsecase struct {
-	repo                 IAccountRepo
-	refreshTokenRepo     IRefreshTokenRepo
-	identityClient       IIdentityClient
-	log                  *log.Helper
-	cf                   *conf.Config
-	publicKey            ed25519.PublicKey
-	privateKey           ed25519.PrivateKey
-	GetUserIDFromContext func(ctx context.Context) (string, error)
+	repo             IAccountRepo
+	refreshTokenRepo IRefreshTokenRepo
+	identityClient   IIdentityClient
+	log              *log.Helper
+	cf               *conf.Config
+	publicKey        ed25519.PublicKey
+	privateKey       ed25519.PrivateKey
 }
 
 func NewOauthUsecase(
@@ -57,13 +56,6 @@ func NewOauthUsecase(
 		identityClient:   identityClient,
 		log:              log.NewHelper(log.With(logger, "biz", "oauth")),
 		cf:               cf,
-		GetUserIDFromContext: func(ctx context.Context) (string, error) {
-			claims, err := hclaims.GetRequireClaims(ctx)
-			if err != nil {
-				return "", err
-			}
-			return claims.GetUserID(), nil
-		},
 	}
 }
 
@@ -162,10 +154,12 @@ func (uc *OAuthUsecase) UpdateRefreshTokenData(ctx context.Context, userID, merc
 
 func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContextRequest) (*pb.SwitchContextReply, error) {
 	// Get user from context (validated by middleware)
-	userID, err := uc.GetUserIDFromContext(ctx)
+	claims, err := hclaims.GetRequireClaims(ctx)
 	if err != nil {
 		return nil, apierr.NewUnauthorized("invalid token", "A1010")
 	}
+
+	userID := claims.GetUserID()
 
 	// Get account from DB to check Kind
 	acc, err := uc.repo.FindById(ctx, userID)
