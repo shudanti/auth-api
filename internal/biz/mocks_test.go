@@ -125,8 +125,16 @@ func (m *RefreshTokenRepoMock) FindByID(ctx context.Context, id string) (*model.
 	return args.Get(0).(*model.RefreshToken), args.Error(1)
 }
 
-func (m *RefreshTokenRepoMock) UpdateDataByUserIDAndMerchantID(ctx context.Context, userID, merchantID string, data map[string]interface{}) error {
-	args := m.Called(ctx, userID, merchantID, data)
+func (m *RefreshTokenRepoMock) FindByUserIDAndMerchantID(ctx context.Context, userID, merchantID string) ([]*model.RefreshToken, error) {
+	args := m.Called(ctx, userID, merchantID)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]*model.RefreshToken), args.Error(1)
+}
+
+func (m *RefreshTokenRepoMock) UpdateData(ctx context.Context, id string, data map[string]interface{}) error {
+	args := m.Called(ctx, id, data)
 	return args.Error(0)
 }
 

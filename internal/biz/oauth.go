@@ -31,7 +31,8 @@ type IIdentityClient interface {
 
 type IRefreshTokenRepo interface {
 	FindByID(ctx context.Context, id string) (*model.RefreshToken, error)
-	UpdateDataByUserIDAndMerchantID(ctx context.Context, userID, merchantID string, data map[string]interface{}) error
+	UpdateData(ctx context.Context, id string, data map[string]interface{}) error
+	FindByUserIDAndMerchantID(ctx context.Context, userID, merchantID string) ([]*model.RefreshToken, error)
 	Save(ctx context.Context, token *model.RefreshToken) error
 }
 
@@ -73,12 +74,18 @@ func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTok
 		return nil, err
 	}
 
-	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil)
+	uuidV7, err := uuid.NewV7()
+	if err != nil {
+		return nil, err
+	}
+	refreshTokenID := uuidV7.String()
+
+	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, refreshTokenID)
 	if err != nil {
 		return nil, err
 	}
 
-	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil)
+	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, refreshTokenID)
 	if err != nil {
 		return nil, err
 	}
@@ -104,13 +111,14 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 		return nil, err
 	}
 
-	// Use data from refresh token if available
-	userData := claims.GetData()
-
-	// Check DB for updated data
+	var userData map[string]string
 	var tokenID string
 	if c, ok := claims.(*htoken.RefreshTokenClaims); ok {
+		userData = c.Data
 		tokenID = c.TokenID
+	} else {
+		// Fallback or error if claims type is unexpected
+		return nil, apierr.NewUnauthorized("invalid token claims type", "A1010")
 	}
 
 	if tokenID != "" {
@@ -131,7 +139,13 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 		}
 	}
 
-	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData)
+	uuidV7, err := uuid.NewV7()
+	if err != nil {
+		return nil, err
+	}
+	refreshTokenID := uuidV7.String()
+
+	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData, refreshTokenID)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +159,16 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 }
 
 func (uc *OAuthUsecase) UpdateRefreshTokenData(ctx context.Context, userID, merchantID string, data map[string]interface{}) error {
-	return uc.refreshTokenRepo.UpdateDataByUserIDAndMerchantID(ctx, userID, merchantID, data)
+	tokens, err := uc.refreshTokenRepo.FindByUserIDAndMerchantID(ctx, userID, merchantID)
+	if err != nil {
+		return err
+	}
+	for _, t := range tokens {
+		if err := uc.refreshTokenRepo.UpdateData(ctx, t.ID, data); err != nil {
+			uc.log.WithContext(ctx).Warnf("failed to update refresh token data for token %s: %v", t.ID, err)
+		}
+	}
+	return nil
 }
 
 func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContextRequest) (*pb.SwitchContextReply, error) {
@@ -155,7 +178,14 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 		return nil, apierr.NewUnauthorized("invalid token", "A1010")
 	}
 
-	userID := claims.GetUserID()
+	var atClaims *htoken.AccessTokenClaims
+	if c, ok := claims.(*htoken.AccessTokenClaims); ok {
+		atClaims = c
+	} else {
+		return nil, apierr.NewUnauthorized("invalid token claims type", "A1010")
+	}
+
+	userID := atClaims.UserID
 
 	// Get account from DB to check Kind
 	acc, err := uc.repo.FindById(ctx, userID)
@@ -182,12 +212,19 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 				"rol": nil,
 				"ukd": nil,
 			}
-			if err := uc.refreshTokenRepo.UpdateDataByUserIDAndMerchantID(ctx, userID, "", emptyData); err != nil {
-				uc.log.WithContext(ctx).Warnw("failed to clear refresh token data", "user_id", userID, "error", err)
+			if rid, ok := atClaims.Data["rid"]; ok {
+				if err := uc.refreshTokenRepo.UpdateData(ctx, rid, emptyData); err != nil {
+					uc.log.WithContext(ctx).Warnw("failed to clear refresh token data", "user_id", userID, "rid", rid, "error", err)
+				}
+			} else {
+				uc.log.WithContext(ctx).Warnf("rid claim not found in access token, cannot clear refresh token data")
 			}
 
 			// Generate Admin token with no scoped data
-			accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil)
+			// Re-use request claims ID if possible? No, generating new access token.
+			// Ideally we should pass the same RID to maintain session.
+			rid := atClaims.Data["rid"]
+			accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, rid)
 			if err != nil {
 				return nil, err
 			}
@@ -254,9 +291,14 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 	if isAdmin {
 		dataForDB["ukd"] = int32(enumsc.UserKind_USER)
 	}
-	if err := uc.refreshTokenRepo.UpdateDataByUserIDAndMerchantID(ctx, userID, merchantID, dataForDB); err != nil {
-		uc.log.WithContext(ctx).Warnw("failed to update refresh token data", "user_id", userID, "merchant_id", merchantID, "error", err)
-		// Non-fatal, continue with token generation
+
+	if rid, ok := atClaims.Data["rid"]; ok {
+		if err := uc.refreshTokenRepo.UpdateData(ctx, rid, dataForDB); err != nil {
+			uc.log.WithContext(ctx).Warnw("failed to update refresh token data", "user_id", userID, "merchant_id", merchantID, "rid", rid, "error", err)
+			// Non-fatal, continue with token generation
+		}
+	} else {
+		uc.log.WithContext(ctx).Warnf("rid claim not found in access token, cannot update refresh token data")
 	}
 
 	// When switching to merchant context, the access token Kind should be USER
@@ -266,7 +308,8 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 	}
 
 	// Generate scoped access token
-	accessToken, exp, err := uc.GenerateAccessToken(&accForToken, uc.cf.GetAuth().GetPrivateKey(), data)
+	rid := atClaims.Data["rid"]
+	accessToken, exp, err := uc.GenerateAccessToken(&accForToken, uc.cf.GetAuth().GetPrivateKey(), data, rid)
 	if err != nil {
 		return nil, err
 	}
@@ -278,12 +321,19 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 	}, nil
 }
 
-func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]string) (string, int32, error) {
+func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]string, refreshTokenID string) (string, int32, error) {
 	expire := time.Hour
 
 	scopesHash, err := hscope.EncodeScopes(account.Scopes)
 	if err != nil {
 		return "", 0, err
+	}
+
+	if refreshTokenID != "" {
+		if data == nil {
+			data = make(map[string]string)
+		}
+		data["rid"] = refreshTokenID
 	}
 
 	claims := htoken.AccessTokenClaims{
@@ -312,13 +362,8 @@ func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey s
 	return ss, int32(expire.Seconds()), nil
 }
 
-func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey string, data map[string]string) (string, error) {
+func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey string, data map[string]string, tokenID string) (string, error) {
 	expire := time.Now().Add(time.Hour * 24 * 30)
-	uuidV7, err := uuid.NewV7()
-	if err != nil {
-		return "", err
-	}
-	tokenID := uuidV7.String()
 
 	claims := htoken.RefreshTokenClaims{
 		UserID:    account.ID,

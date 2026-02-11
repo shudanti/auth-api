@@ -122,12 +122,16 @@ func TestSwitchContext_Security(t *testing.T) {
 	t.Run("Privilege Escalation: Admin switches to Merchant (Should Succeed & Bypass)", func(t *testing.T) {
 		userID := "admin-user-1"
 		merchantID := "any-merchant-1"
+		ridValue := "test-refresh-token-id"
 		ctx := context.Background()
 
 		claims := &htoken.AccessTokenClaims{
 			UserID:    userID,
 			TokenType: htoken.AccessTokenType,
 			Version:   1,
+			Data: map[string]string{
+				"rid": ridValue,
+			},
 			BaseToken: htoken.BaseToken{
 				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 				IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -141,7 +145,7 @@ func TestSwitchContext_Security(t *testing.T) {
 			Scopes: []string{"admin"},
 		}, nil).Once()
 
-		mockRefreshRepo.On("UpdateDataByUserIDAndMerchantID", ctx, userID, merchantID, mock.MatchedBy(func(data map[string]interface{}) bool {
+		mockRefreshRepo.On("UpdateData", ctx, ridValue, mock.MatchedBy(func(data map[string]interface{}) bool {
 			ukd, ok := data["ukd"].(int32)
 			if !ok {
 				return false
