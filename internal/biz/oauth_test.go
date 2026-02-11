@@ -126,12 +126,10 @@ func TestSwitchContext_Security(t *testing.T) {
 		ctx := context.Background()
 
 		claims := &htoken.AccessTokenClaims{
-			UserID:    userID,
-			TokenType: htoken.AccessTokenType,
-			Version:   1,
-			Data: map[string]string{
-				"rid": ridValue,
-			},
+			UserID:         userID,
+			TokenType:      htoken.AccessTokenType,
+			Version:        1,
+			RefreshTokenID: ridValue,
 			BaseToken: htoken.BaseToken{
 				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 				IssuedAt:  jwt.NewNumericDate(time.Now()),

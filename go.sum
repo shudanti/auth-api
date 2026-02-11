@@ -1030,6 +1030,8 @@ github.com/zeebo/assert v1.3.0/go.mod h1:Pq9JiuJQpG8JLJdtkwrJESF0Foym2/D9XMU5ciN
 github.com/zeebo/xxh3 v1.0.2/go.mod h1:5NWz9Sef7zIDm2JHfFlcQvNekmcEl9ekUZQQKCYaDcA=
 gitlab.com/wenill/go-helper v0.0.0-20260204024526-64d849a2859a h1:zjiUgIShwjGkXCxfYfACkLyFQcjrE3mrujmhO+1fei8=
 gitlab.com/wenill/go-helper v0.0.0-20260204024526-64d849a2859a/go.mod h1:7B4BDnIB2OhWDl1cXFaaTscW/bLjvRS7wkxU+Xc73Zs=
+gitlab.com/wenill/go-helper v0.0.0-20260211105326-1a25ac2f4bfc h1:fYmvd6n3pRhDOVzL8lMQsItWN2TL4PAnxAXTW10cXbM=
+gitlab.com/wenill/go-helper v0.0.0-20260211105326-1a25ac2f4bfc/go.mod h1:7B4BDnIB2OhWDl1cXFaaTscW/bLjvRS7wkxU+Xc73Zs=
 gitlab.com/wenill/protobuf-go v0.0.0-20260206032918-fe79bd5ac3e9 h1:yKoq9KRgRGU6vegTMQg+dW/0jziNb40rwZi5T4Bc598=
 gitlab.com/wenill/protobuf-go v0.0.0-20260206032918-fe79bd5ac3e9/go.mod h1:enOiqaTXP7r4JFJPiZXxC4Dz45FqL3DUKRES2LAwxpU=
 go.opencensus.io v0.21.0/go.mod h1:mSImk1erAIZhrmZN+AvHh14ztQfjbGwt4TtuofqLduU=
