@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+	"time"
 
 	"github.com/stretchr/testify/mock"
 	"gitlab.com/wenill/auth-api/internal/model"
@@ -140,5 +141,33 @@ func (m *RefreshTokenRepoMock) UpdateData(ctx context.Context, id string, data m
 
 func (m *RefreshTokenRepoMock) Save(ctx context.Context, token *model.RefreshToken) error {
 	args := m.Called(ctx, token)
+	return args.Error(0)
+}
+
+// SessionRepoMock
+type SessionRepoMock struct {
+	mock.Mock
+}
+
+func (m *SessionRepoMock) Save(ctx context.Context, userID string, userKind int32, data *SessionData, expiration time.Duration) error {
+	args := m.Called(ctx, userID, userKind, data, expiration)
+	return args.Error(0)
+}
+
+func (m *SessionRepoMock) Get(ctx context.Context, userID string, userKind int32) (*SessionData, error) {
+	args := m.Called(ctx, userID, userKind)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*SessionData), args.Error(1)
+}
+
+func (m *SessionRepoMock) SetDirty(ctx context.Context, userID string, userKind int32) error {
+	args := m.Called(ctx, userID, userKind)
+	return args.Error(0)
+}
+
+func (m *SessionRepoMock) Delete(ctx context.Context, userID string, userKind int32) error {
+	args := m.Called(ctx, userID, userKind)
 	return args.Error(0)
 }

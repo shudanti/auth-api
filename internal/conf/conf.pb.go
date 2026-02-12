@@ -620,6 +620,9 @@ type Data_Cache struct {
 	Addr          string                 `protobuf:"bytes,2,opt,name=addr,proto3" json:"addr,omitempty"`
 	ReadTimeout   *durationpb.Duration   `protobuf:"bytes,3,opt,name=read_timeout,json=readTimeout,proto3" json:"read_timeout,omitempty"`
 	WriteTimeout  *durationpb.Duration   `protobuf:"bytes,4,opt,name=write_timeout,json=writeTimeout,proto3" json:"write_timeout,omitempty"`
+	Password      string                 `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
+	Db            int32                  `protobuf:"varint,6,opt,name=db,proto3" json:"db,omitempty"`
+	PoolSize      int32                  `protobuf:"varint,7,opt,name=pool_size,json=poolSize,proto3" json:"pool_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -680,6 +683,27 @@ func (x *Data_Cache) GetWriteTimeout() *durationpb.Duration {
 		return x.WriteTimeout
 	}
 	return nil
+}
+
+func (x *Data_Cache) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *Data_Cache) GetDb() int32 {
+	if x != nil {
+		return x.Db
+	}
+	return 0
+}
+
+func (x *Data_Cache) GetPoolSize() int32 {
+	if x != nil {
+		return x.PoolSize
+	}
+	return 0
 }
 
 type Data_MessageBroker struct {
@@ -951,7 +975,7 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\x04GRPC\x12\x18\n" +
 	"\anetwork\x18\x01 \x01(\tR\anetwork\x12\x12\n" +
 	"\x04addr\x18\x02 \x01(\tR\x04addr\x123\n" +
-	"\atimeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\atimeout\"\xf9\x05\n" +
+	"\atimeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\atimeout\"\xc2\x06\n" +
 	"\x04Data\x12=\n" +
 	"\tdatabases\x18\x01 \x03(\v2\x1f.kratos.api.Data.DatabasesEntryR\tdatabases\x12,\n" +
 	"\x05cache\x18\x02 \x01(\v2\x16.kratos.api.Data.CacheR\x05cache\x12E\n" +
@@ -962,12 +986,15 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\x0ereplica_source\x18\x05 \x01(\tR\x0ereplica_source\x12\x1c\n" +
 	"\tlog_level\x18\x03 \x01(\x05R\tlog_level\x12\x1f\n" +
 	"\bdatabase\x18\x04 \x01(\tH\x00R\bdatabase\x88\x01\x01B\v\n" +
-	"\t_database\x1a\xb3\x01\n" +
+	"\t_database\x1a\xfc\x01\n" +
 	"\x05Cache\x12\x18\n" +
 	"\anetwork\x18\x01 \x01(\tR\anetwork\x12\x12\n" +
 	"\x04addr\x18\x02 \x01(\tR\x04addr\x12<\n" +
 	"\fread_timeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\vreadTimeout\x12>\n" +
-	"\rwrite_timeout\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\fwriteTimeout\x1a}\n" +
+	"\rwrite_timeout\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\fwriteTimeout\x12\x1a\n" +
+	"\bpassword\x18\x05 \x01(\tR\bpassword\x12\x0e\n" +
+	"\x02db\x18\x06 \x01(\x05R\x02db\x12\x1b\n" +
+	"\tpool_size\x18\a \x01(\x05R\bpoolSize\x1a}\n" +
 	"\rMessageBroker\x12\x16\n" +
 	"\x06driver\x18\x01 \x01(\tR\x06driver\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12<\n" +

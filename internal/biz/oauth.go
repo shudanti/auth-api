@@ -39,6 +39,7 @@ type IRefreshTokenRepo interface {
 type OAuthUsecase struct {
 	repo             IAccountRepo
 	refreshTokenRepo IRefreshTokenRepo
+	sessionRepo      ISessionRepo
 	identityClient   IIdentityClient
 	log              *log.Helper
 	cf               *conf.Config
@@ -49,6 +50,7 @@ type OAuthUsecase struct {
 func NewOauthUsecase(
 	repo IAccountRepo,
 	refreshTokenRepo IRefreshTokenRepo,
+	sessionRepo ISessionRepo,
 	identityClient IIdentityClient,
 	logger log.Logger,
 	cf *conf.Config,
@@ -56,6 +58,7 @@ func NewOauthUsecase(
 	return &OAuthUsecase{
 		repo:             repo,
 		refreshTokenRepo: refreshTokenRepo,
+		sessionRepo:      sessionRepo,
 		identityClient:   identityClient,
 		log:              log.NewHelper(log.With(logger, "biz", "oauth")),
 		cf:               cf,
@@ -80,12 +83,27 @@ func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTok
 	}
 	refreshTokenID := uuidV7.String()
 
+	// Save session to Redis (overwrites any previous session = limit 1 login)
+	if err := uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{
+		RID:   refreshTokenID,
+		Dirty: false,
+	}, 30*24*time.Hour); err != nil {
+		uc.log.WithContext(ctx).Warnf("failed to save session to redis: %v", err)
+	}
+
+	// Embed account info in refresh token so refresh is fully stateless (no DB call)
+	// Kind is now a top-level field in RefreshTokenClaims
+	rtData := map[string]string{
+		"nam": acc.Name,
+		"scp": strings.Join(acc.Scopes, ","),
+	}
+
 	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, refreshTokenID)
 	if err != nil {
 		return nil, err
 	}
 
-	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, refreshTokenID)
+	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), rtData, refreshTokenID)
 	if err != nil {
 		return nil, err
 	}
@@ -101,51 +119,62 @@ func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTok
 
 func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRequest) (*pb.RefreshTokenReply, error) {
 	claims, err := uc.ValidateRefreshToken(req.GetRefreshToken(), uc.cf.GetAuth().GetPublicKey())
-
-	if err != nil {
-		return nil, err
-	}
-	acc, err := uc.repo.FindById(ctx, claims.GetUserID())
-
 	if err != nil {
 		return nil, err
 	}
 
-	var userData map[string]string
-	var tokenID string
+	var rtClaims *htoken.RefreshTokenClaims
 	if c, ok := claims.(*htoken.RefreshTokenClaims); ok {
-		userData = c.Data
-		tokenID = c.TokenID
+		rtClaims = c
 	} else {
-		// Fallback or error if claims type is unexpected
 		return nil, apierr.NewUnauthorized("invalid token claims type", "A1010")
 	}
 
-	if tokenID != "" {
-		storedToken, err := uc.refreshTokenRepo.FindByID(ctx, tokenID)
-		if err == nil && storedToken != nil {
-			// Merge data or prefer stored data
-			// storedToken.Data is map[string]interface{}. Need conversion.
-			userData = make(map[string]string)
-			for k, v := range storedToken.Data {
-				userData[k] = cast.ToString(v)
+	userID := rtClaims.UserID
+	tokenID := rtClaims.TokenID
+	userData := rtClaims.Data
+
+	// Reconstruct account from refresh token JWT claims (no DB call)
+	// Use GetKind() from interface which accesses the new top-level Kind field
+	userKind := rtClaims.GetKind()
+
+	acc := &model.Account{
+		ID:       userID,
+		Username: rtClaims.Username,
+		Name:     userData["nam"],
+		Kind:     userKind,
+	}
+	if scp, ok := userData["scp"]; ok && scp != "" {
+		acc.Scopes = strings.Split(scp, ",")
+	}
+
+	// --- Redis session check (fail-open) ---
+	session, sessionErr := uc.sessionRepo.Get(ctx, userID, acc.Kind)
+	if sessionErr != nil {
+		// Redis error → fail-open, log and continue
+		uc.log.WithContext(ctx).Warnf("redis session check failed (fail-open): %v", sessionErr)
+	} else if session == nil {
+		// Cold start: no session in Redis → treat as dirty
+		uc.log.WithContext(ctx).Infof("session not found in redis (cold start), validating membership")
+		if err := uc.revalidateAndHealSession(ctx, acc, userData, tokenID); err != nil {
+			return nil, err
+		}
+	} else {
+		// Session found in Redis
+		if session.RID != tokenID {
+			// Different rid = another device logged in → reject
+			return nil, apierr.NewUnauthorized("session expired, please login again", "A1020")
+		}
+		if session.Dirty {
+			// Role changed → re-validate membership
+			if err := uc.revalidateAndHealSession(ctx, acc, userData, tokenID); err != nil {
+				return nil, err
 			}
-			// Override account Kind if stored in refresh token data
-			if ukd, ok := storedToken.Data["ukd"]; ok {
-				acc.Kind = cast.ToInt32(ukd)
-			}
-		} else {
-			uc.log.WithContext(ctx).Warnf("refresh token not found in db: %s", tokenID)
 		}
 	}
 
-	uuidV7, err := uuid.NewV7()
-	if err != nil {
-		return nil, err
-	}
-	refreshTokenID := uuidV7.String()
-
-	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData, refreshTokenID)
+	// Generate new access token with same rid (no new refresh token on normal refresh)
+	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), userData, tokenID)
 	if err != nil {
 		return nil, err
 	}
@@ -156,6 +185,40 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 		ExpiresIn:   exp,
 		Scope:       "user",
 	}, nil
+}
+
+// revalidateAndHealSession checks membership for the current context and self-heals the Redis session.
+func (uc *OAuthUsecase) revalidateAndHealSession(ctx context.Context, acc *model.Account, userData map[string]string, tokenID string) error {
+	mid, hasMid := userData["mid"]
+	if !hasMid {
+		// No merchant context → just re-create session as clean
+		_ = uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: tokenID, Dirty: false}, 30*24*time.Hour)
+		return nil
+	}
+
+	// Validate membership for current merchant context
+	var locationID *string
+	if loc, ok := userData["loc"]; ok {
+		locationID = &loc
+	}
+	membership, err := uc.identityClient.InspectMembership(ctx, acc.ID, mid, locationID)
+	if err != nil {
+		uc.log.WithContext(ctx).Warnf("failed to validate membership during session heal: %v", err)
+		// Can't validate → fail-open, allow
+		return nil
+	}
+	if membership == nil || !membership.Valid {
+		// Membership revoked → force re-login
+		_ = uc.sessionRepo.Delete(ctx, acc.ID, acc.Kind)
+		return apierr.NewUnauthorized("membership revoked, please login again", "A1021")
+	}
+
+	// Update role in userData if it changed
+	userData["rol"] = membership.Role
+
+	// Self-heal: re-create session as clean
+	_ = uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: tokenID, Dirty: false}, 30*24*time.Hour)
+	return nil
 }
 
 func (uc *OAuthUsecase) UpdateRefreshTokenData(ctx context.Context, userID, merchantID string, data map[string]interface{}) error {
@@ -187,6 +250,19 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 
 	userID := atClaims.UserID
 
+	// Validate the refresh token from the request
+	if req.GetRefreshToken() == "" {
+		return nil, apierr.NewBadRequest("refresh_token is required", "A1016")
+	}
+	rtClaims, err := uc.ValidateRefreshToken(req.GetRefreshToken(), uc.cf.GetAuth().GetPublicKey())
+	if err != nil {
+		return nil, apierr.NewUnauthorized("invalid refresh token", "A1010")
+	}
+	rtc, ok := rtClaims.(*htoken.RefreshTokenClaims)
+	if !ok || rtc.UserID != userID {
+		return nil, apierr.NewUnauthorized("refresh token user mismatch", "A1010")
+	}
+
 	// Get account from DB to check Kind
 	acc, err := uc.repo.FindById(ctx, userID)
 	if err != nil {
@@ -194,6 +270,13 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 	}
 
 	isAdmin := acc.Kind == int32(enumsc.UserKind_ADMIN)
+
+	// Generate new rid for the new refresh token
+	newUUID, err := uuid.NewV7()
+	if err != nil {
+		return nil, err
+	}
+	newRID := newUUID.String()
 
 	// Branch 1: Switch to a specific UserKind (e.g., back to Admin)
 	if req.ToUserKind != nil {
@@ -205,33 +288,33 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 				return nil, apierr.NewForbidden("not authorized to switch to admin", "A1013")
 			}
 
-			// Clear context in refresh token
-			emptyData := map[string]interface{}{
-				"mid": nil,
-				"loc": nil,
-				"rol": nil,
-				"ukd": nil,
+			// Issue new refresh token with no context (admin mode) but with account info
+			// Kind is handled by GenerateRefreshToken via acc.Kind
+			adminRtData := map[string]string{
+				"nam": acc.Name,
+				"scp": strings.Join(acc.Scopes, ","),
 			}
-			if atClaims.RefreshTokenID != "" {
-				if err := uc.refreshTokenRepo.UpdateData(ctx, atClaims.RefreshTokenID, emptyData); err != nil {
-					uc.log.WithContext(ctx).Warnw("failed to clear refresh token data", "user_id", userID, "rid", atClaims.RefreshTokenID, "error", err)
-				}
-			} else {
-				uc.log.WithContext(ctx).Warnf("rid claim not found in access token, cannot clear refresh token data")
+			refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), adminRtData, newRID)
+			if err != nil {
+				return nil, err
+			}
+
+			// Update Redis with new rid
+			if err := uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: newRID, Dirty: false}, 30*24*time.Hour); err != nil {
+				uc.log.WithContext(ctx).Warnf("failed to update session in redis: %v", err)
 			}
 
 			// Generate Admin token with no scoped data
-			// Re-use request claims ID if possible? No, generating new access token.
-			// Ideally we should pass the same RID to maintain session.
-			accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, atClaims.RefreshTokenID)
+			accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, newRID)
 			if err != nil {
 				return nil, err
 			}
 
 			return &pb.SwitchContextReply{
-				AccessToken: accessToken,
-				TokenType:   "Bearer",
-				ExpiresIn:   exp,
+				AccessToken:  accessToken,
+				TokenType:    "Bearer",
+				ExpiresIn:    exp,
+				RefreshToken: refreshToken,
 			}, nil
 		}
 
@@ -269,53 +352,50 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 		role = membership.Role
 	}
 
-	// Build scoped data (keys match MERCHANT_PLATFORM_DESIGN.md: mid, loc, rol)
+	// Build scoped data (embedded in JWT refresh token claims)
+	// Kind is handled by GenerateRefreshToken via accForToken.Kind
 	data := map[string]string{
 		"mid": merchantID,
 		"rol": role,
+		"nam": acc.Name,
+		"scp": strings.Join(acc.Scopes, ","),
 	}
 	if locationID != nil {
 		data["loc"] = *locationID
 	}
+	// ukd is no longer needed in data map as Kind is top-level
+	// if isAdmin {
+	// 	data["ukd"] = cast.ToString(int32(enumsc.UserKind_USER))
+	// }
 
-	// Update refresh token data so future refreshes also return scoped tokens
-	dataForDB := map[string]interface{}{
-		"mid": merchantID,
-		"rol": role,
-	}
-	if locationID != nil {
-		dataForDB["loc"] = *locationID
-	}
-	// Store UserKind so refresh tokens use the switched Kind
-	if isAdmin {
-		dataForDB["ukd"] = int32(enumsc.UserKind_USER)
-	}
-
-	if atClaims.RefreshTokenID != "" {
-		if err := uc.refreshTokenRepo.UpdateData(ctx, atClaims.RefreshTokenID, dataForDB); err != nil {
-			uc.log.WithContext(ctx).Warnw("failed to update refresh token data", "user_id", userID, "merchant_id", merchantID, "rid", atClaims.RefreshTokenID, "error", err)
-			// Non-fatal, continue with token generation
-		}
-	} else {
-		uc.log.WithContext(ctx).Warnf("rid claim not found in access token, cannot update refresh token data")
-	}
-
-	// When switching to merchant context, the access token Kind should be USER
+	// When switching to merchant context, the token Kind should be USER
 	accForToken := *acc
 	if isAdmin {
 		accForToken.Kind = int32(enumsc.UserKind_USER)
 	}
 
+	// Issue new refresh token with context in JWT claims
+	refreshToken, err := uc.GenerateRefreshToken(&accForToken, uc.cf.GetAuth().GetPrivateKey(), data, newRID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Update Redis with new rid
+	if err := uc.sessionRepo.Save(ctx, acc.ID, accForToken.Kind, &SessionData{RID: newRID, Dirty: false}, 30*24*time.Hour); err != nil {
+		uc.log.WithContext(ctx).Warnf("failed to update session in redis: %v", err)
+	}
+
 	// Generate scoped access token
-	accessToken, exp, err := uc.GenerateAccessToken(&accForToken, uc.cf.GetAuth().GetPrivateKey(), data, atClaims.RefreshTokenID)
+	accessToken, exp, err := uc.GenerateAccessToken(&accForToken, uc.cf.GetAuth().GetPrivateKey(), data, newRID)
 	if err != nil {
 		return nil, err
 	}
 
 	return &pb.SwitchContextReply{
-		AccessToken: accessToken,
-		TokenType:   "Bearer",
-		ExpiresIn:   exp,
+		AccessToken:  accessToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    exp,
+		RefreshToken: refreshToken,
 	}, nil
 }
 
@@ -360,6 +440,7 @@ func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey 
 	claims := htoken.RefreshTokenClaims{
 		UserID:    account.ID,
 		Username:  account.Username,
+		Kind:      account.Kind,
 		TokenType: htoken.RefreshTokenType,
 		Data:      data,
 		BaseToken: htoken.BaseToken{

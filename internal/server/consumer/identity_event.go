@@ -2,6 +2,7 @@ package consumer
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/nats-io/nats.go/jetstream"
@@ -10,29 +11,29 @@ import (
 	pb "gitlab.com/wenill/protobuf-go/pb/identity/event"
 )
 
-// Interface to avoid import cycle with biz
-type IOAuthTokenService interface {
-	UpdateRefreshTokenData(ctx context.Context, userID, merchantID string, data map[string]interface{}) error
+// ISessionDirtySetter is a local interface to abstract session operations
+type ISessionDirtySetter interface {
+	SetDirty(ctx context.Context, userID string, userKind int32) error
 }
 
 type IdentityEventConsumer struct {
-	log       *log.Helper
-	consumers []hmbroker.IConsumer
-	uc        IOAuthTokenService
-	msgClient *hmbroker.MessageClient
+	log         *log.Helper
+	consumers   []hmbroker.IConsumer
+	sessionRepo ISessionDirtySetter
+	msgClient   *hmbroker.MessageClient
 }
 
 func NewIdentityEventConsumer(
 	messageClient *hmbroker.MessageClient,
 	logger log.Logger,
-	uc IOAuthTokenService, // Injected via wire (needs bind in biz)
+	sessionRepo ISessionDirtySetter,
 ) *IdentityEventConsumer {
 	logHelper := log.NewHelper(log.With(logger, "consumer", "identity_event"))
 
 	s := &IdentityEventConsumer{
-		log:       logHelper,
-		uc:        uc,
-		msgClient: messageClient,
+		log:         logHelper,
+		sessionRepo: sessionRepo,
+		msgClient:   messageClient,
 	}
 
 	// Stream Config
@@ -40,8 +41,6 @@ func NewIdentityEventConsumer(
 		Name: "WENILL-IDENTITY-API",
 		// We are consuming from Identity API stream
 		Subjects: []string{"wenill-identity-api.>"},
-		// We don't create the stream if it's owned by identity-api, but NewConsumer ensures it exists?
-		// Usually consumer definitions include stream config to ensure it exists or match.
 	}
 
 	// Consumer Config
@@ -76,14 +75,11 @@ func (s *IdentityEventConsumer) HandleMembershipChanged(ctx context.Context, msg
 	event := msg.Payload
 	s.log.Infof("received membership changed event for user %s, merchant %s, role %s", event.UserId, event.MerchantId, event.Role)
 
-	data := map[string]interface{}{
-		"rol": event.Role,
-	}
-
-	err := s.uc.UpdateRefreshTokenData(ctx, event.UserId, event.MerchantId, data)
-	if err != nil {
-		s.log.Errorf("failed to update refresh token data: %v", err)
-		return err
+	// Set dirty flag in Redis for all user kinds (we don't know which kind the user session is using)
+	for _, kind := range []int32{1, 2} { // 1=USER, 2=ADMIN
+		if err := s.sessionRepo.SetDirty(ctx, event.UserId, kind); err != nil {
+			s.log.Warnf("failed to set session dirty for user %s kind %s: %v", event.UserId, strconv.Itoa(int(kind)), err)
+		}
 	}
 
 	return nil
