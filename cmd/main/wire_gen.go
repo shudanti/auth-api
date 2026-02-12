@@ -42,6 +42,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	}
 	tracerProvider := client.NewTracer(config)
 	refreshTokenRepo := data.NewRefreshTokenRepo(dataData, logger, config)
+	sessionRepo := data.NewSessionRepo(dataData, logger)
 	serviceTokenUsecase := biz.NewServiceTokenUsecase(accountRepo, refreshTokenRepo, logger, config)
 	serviceTokenService := service.NewServiceTokenService(serviceTokenUsecase, logger, config)
 	serviceTokenAuthService, cleanup3, err := client.NewServiceTokenClient(logger, config, serviceTokenService)
@@ -57,7 +58,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		cleanup()
 		return nil, nil, err
 	}
-	oAuthUsecase := biz.NewOauthUsecase(accountRepo, refreshTokenRepo, identityClient, logger, config)
+	oAuthUsecase := biz.NewOauthUsecase(accountRepo, refreshTokenRepo, sessionRepo, identityClient, logger, config)
 	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
 	iOauthService, cleanup5, err := client.NewBaseAuthService(logger, config, oauthService)
 	if err != nil {
@@ -81,8 +82,10 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 	accountService := service.NewAccountService(accountUsecase, logger, config)
 	grpcServer := server.NewGRPCServer(confServer, healthService, config, accountService, oauthService, iOauthService, logger)
 	httpServer := server.NewHTTPServer(confServer, healthService, config, accountService, oauthService, iOauthService, logger)
-	sampleConsumes := consumer.NewSampleConsumes(messageClient, healthUsecase, logger)
-	identityEventConsumer := consumer.NewIdentityEventConsumer(messageClient, logger, oAuthUsecase)
+	iHealthConsume := consumer.ProvideHealthConsume(healthUsecase)
+	sampleConsumes := consumer.NewSampleConsumes(messageClient, iHealthConsume, logger)
+	iSessionDirtySetter := consumer.ProvideSessionDirtySetter(sessionRepo)
+	identityEventConsumer := consumer.NewIdentityEventConsumer(messageClient, logger, iSessionDirtySetter)
 	hmbrokerServer := server.NewConsumerServer(sampleConsumes, identityEventConsumer)
 	app := newApp(logger, grpcServer, httpServer, hmbrokerServer)
 	return app, func() {

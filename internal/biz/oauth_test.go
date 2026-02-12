@@ -30,6 +30,7 @@ func TestSwitchContext_Security(t *testing.T) {
 	mockRepo := new(AccountRepoMock)
 	mockIdentity := new(IdentityClientMock)
 	mockRefreshRepo := new(RefreshTokenRepoMock)
+	mockSessionRepo := new(SessionRepoMock)
 
 	// Generate valid keys
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
@@ -44,7 +45,7 @@ func TestSwitchContext_Security(t *testing.T) {
 		},
 	}
 
-	uc := NewOauthUsecase(mockRepo, mockRefreshRepo, mockIdentity, nil, cfg)
+	uc := NewOauthUsecase(mockRepo, mockRefreshRepo, mockSessionRepo, mockIdentity, nil, cfg)
 
 	t.Run("Hacker Attack: Normal User tries to switch to ADMIN", func(t *testing.T) {
 		userID := "hacker-user-1"
@@ -150,7 +151,7 @@ func TestSwitchContext_Security(t *testing.T) {
 			}
 
 			return data["mid"] == merchantID &&
-				data["rol"] == enumsc.Role_ROLE_MERCHANT_OWNER.String() &&
+				data["rol"] == int32(enumsc.Role_ROLE_MERCHANT_OWNER) &&
 				ukd == int32(enumsc.UserKind_USER)
 		})).Return(nil).Once()
 

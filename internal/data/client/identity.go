@@ -104,7 +104,7 @@ func (c *IdentityClient) InspectMembership(ctx context.Context, userID, merchant
 		result.LocationID = *locationID
 	}
 	if data.GetMembership() != nil {
-		result.Role = data.GetMembership().GetRole().String()
+		result.Role = int32(data.GetMembership().GetRole())
 	}
 
 	return result, nil

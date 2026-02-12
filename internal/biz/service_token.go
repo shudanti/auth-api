@@ -68,7 +68,7 @@ func (uc *ServiceTokenUsecase) GetAccessToken(ctx context.Context, req *pb.GetAc
 	}, nil
 }
 
-func (uc *ServiceTokenUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]string) (string, int32, error) {
+func (uc *ServiceTokenUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]interface{}) (string, int32, error) {
 	expire := time.Hour
 
 	scopesHash, err := hscope.EncodeScopes(account.Scopes)
@@ -102,7 +102,7 @@ func (uc *ServiceTokenUsecase) GenerateAccessToken(account *model.Account, priva
 	return ss, int32(expire.Seconds()), nil
 }
 
-func (uc *ServiceTokenUsecase) GenerateRefreshToken(account *model.Account, privateKey string, data map[string]string) (string, error) {
+func (uc *ServiceTokenUsecase) GenerateRefreshToken(account *model.Account, privateKey string, data map[string]interface{}) (string, error) {
 	expire := time.Now().Add(time.Hour * 24 * 30)
 	uuidV7, err := uuid.NewV7()
 	if err != nil {
@@ -110,11 +110,19 @@ func (uc *ServiceTokenUsecase) GenerateRefreshToken(account *model.Account, priv
 	}
 	tokenID := uuidV7.String()
 
+	scopesHash, err := hscope.EncodeScopes(account.Scopes)
+	if err != nil {
+		return "", err
+	}
+
 	claims := htoken.RefreshTokenClaims{
-		UserID:    account.ID,
-		Username:  account.Username,
-		TokenType: htoken.RefreshTokenType,
-		Data:      data,
+		UserID:     account.ID,
+		Username:   account.Username,
+		Name:       account.Name,
+		Kind:       account.Kind,
+		TokenType:  htoken.RefreshTokenType,
+		Data:       data,
+		ScopesHash: scopesHash,
 		BaseToken: htoken.BaseToken{
 			TokenID:   tokenID,
 			ExpiresAt: jwt.NewNumericDate(expire),
@@ -130,18 +138,13 @@ func (uc *ServiceTokenUsecase) GenerateRefreshToken(account *model.Account, priv
 		return "", err
 	}
 
-	dataInterface := make(map[string]interface{})
-	for k, v := range data {
-		dataInterface[k] = v
-	}
-
 	refreshToken := &model.RefreshToken{
 		ID:           tokenID,
 		RefreshToken: ss,
 		AccountId:    account.ID,
 		ExpiresIn:    uint(expire.Unix()),
 		Scope:        "service",
-		Data:         dataInterface,
+		Data:         data,
 		CreatedAt:    time.Now().UTC(),
 		UpdatedAt:    time.Now().UTC(),
 	}
