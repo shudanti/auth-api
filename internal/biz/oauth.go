@@ -12,7 +12,6 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-	"github.com/spf13/cast"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/apierr"
@@ -23,6 +22,17 @@ import (
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
 	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 	"golang.org/x/crypto/bcrypt"
+)
+
+const (
+	tokenTypeBearer      = "Bearer"
+	sessionDuration      = 30 * 24 * time.Hour
+	refreshTokenDuration = 30 * 24 * time.Hour
+	accessTokenDuration  = time.Hour
+)
+
+var (
+	phoneRegexp = regexp.MustCompile(`^\+?[0-9]+$`)
 )
 
 type IIdentityClient interface {
@@ -67,12 +77,9 @@ func NewOauthUsecase(
 }
 
 func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTokenRequest) (*pb.GetAccessTokenReply, error) {
-	kind := cast.ToUint8(1)
-
 	acc, err := uc.Login(ctx, &model.Account{
 		Username: req.GetClientId(),
 		Password: req.GetClientSecret(),
-		Kind:     int32(kind),
 	})
 	if err != nil {
 		return nil, err
@@ -84,31 +91,18 @@ func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTok
 	}
 	refreshTokenID := uuidV7.String()
 
-	// Save session to Redis (overwrites any previous session = limit 1 login)
-	if err := uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{
-		RID:   refreshTokenID,
-		Dirty: false,
-	}, 30*24*time.Hour); err != nil {
-		uc.log.WithContext(ctx).Warnf("failed to save session to redis: %v", err)
-	}
-
 	// Embed account info in refresh token so refresh is fully stateless (no DB call)
 	// Kind is now a top-level field in RefreshTokenClaims
 	rtData := map[string]interface{}{}
 
-	accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, refreshTokenID)
-	if err != nil {
-		return nil, err
-	}
-
-	refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), rtData, refreshTokenID)
+	accessToken, refreshToken, exp, err := uc.generateTokenAndSaveSession(ctx, acc, rtData, refreshTokenID)
 	if err != nil {
 		return nil, err
 	}
 
 	return &pb.GetAccessTokenReply{
 		AccessToken:  accessToken,
-		TokenType:    "Bearer",
+		TokenType:    tokenTypeBearer,
 		ExpiresIn:    exp,
 		RefreshToken: refreshToken,
 		Scope:        "",
@@ -156,7 +150,7 @@ func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRe
 
 	return &pb.RefreshTokenReply{
 		AccessToken: accessToken,
-		TokenType:   "Bearer",
+		TokenType:   tokenTypeBearer,
 		ExpiresIn:   exp,
 		Scope:       "user",
 	}, nil
@@ -197,7 +191,9 @@ func (uc *OAuthUsecase) revalidateAndHealSession(ctx context.Context, acc *model
 	mid, hasMid := userData["mid"].(string)
 	if !hasMid {
 		// No merchant context → just re-create session as clean
-		_ = uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: tokenID, Dirty: false}, 30*24*time.Hour)
+		if err := uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: tokenID, Dirty: false}, sessionDuration); err != nil {
+			uc.log.WithContext(ctx).Warnf("failed to save session to redis: %v", err)
+		}
 		return nil
 	}
 
@@ -214,7 +210,9 @@ func (uc *OAuthUsecase) revalidateAndHealSession(ctx context.Context, acc *model
 	}
 	if membership == nil || !membership.Valid {
 		// Membership revoked → force re-login
-		_ = uc.sessionRepo.Delete(ctx, acc.ID, acc.Kind)
+		if err := uc.sessionRepo.Delete(ctx, acc.ID, acc.Kind); err != nil {
+			uc.log.WithContext(ctx).Warnf("failed to delete session from redis: %v", err)
+		}
 		return apierr.NewUnauthorized("membership revoked, please login again", "A1021")
 	}
 
@@ -222,7 +220,9 @@ func (uc *OAuthUsecase) revalidateAndHealSession(ctx context.Context, acc *model
 	userData["rol"] = uvar.ToEnum[enumsc.Role](membership.Role)
 
 	// Self-heal: re-create session as clean
-	_ = uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: tokenID, Dirty: false}, 30*24*time.Hour)
+	if err := uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: tokenID, Dirty: false}, sessionDuration); err != nil {
+		uc.log.WithContext(ctx).Warnf("failed to save session to redis: %v", err)
+	}
 	return nil
 }
 
@@ -302,25 +302,15 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 			// Issue new refresh token with no context (admin mode) but with account info
 			// Kind is handled by GenerateRefreshToken via acc.Kind
 			adminRtData := map[string]interface{}{}
-			refreshToken, err := uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), adminRtData, newRID)
-			if err != nil {
-				return nil, err
-			}
 
-			// Update Redis with new rid
-			if err := uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: newRID, Dirty: false}, 30*24*time.Hour); err != nil {
-				uc.log.WithContext(ctx).Warnf("failed to update session in redis: %v", err)
-			}
-
-			// Generate Admin token with no scoped data
-			accessToken, exp, err := uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), nil, newRID)
+			accessToken, refreshToken, exp, err := uc.generateTokenAndSaveSession(ctx, acc, adminRtData, newRID)
 			if err != nil {
 				return nil, err
 			}
 
 			return &pb.SwitchContextReply{
 				AccessToken:  accessToken,
-				TokenType:    "Bearer",
+				TokenType:    tokenTypeBearer,
 				ExpiresIn:    exp,
 				RefreshToken: refreshToken,
 			}, nil
@@ -369,10 +359,6 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 	if locationID != nil {
 		data["loc"] = *locationID
 	}
-	// ukd is no longer needed in data map as Kind is top-level
-	// if isAdmin {
-	// 	data["ukd"] = cast.ToString(int32(enumsc.UserKind_USER))
-	// }
 
 	// When switching to merchant context, the token Kind should be USER
 	accForToken := *acc
@@ -380,34 +366,42 @@ func (uc *OAuthUsecase) SwitchContext(ctx context.Context, req *pb.SwitchContext
 		accForToken.Kind = int32(enumsc.UserKind_USER)
 	}
 
-	// Issue new refresh token with context in JWT claims
-	refreshToken, err := uc.GenerateRefreshToken(&accForToken, uc.cf.GetAuth().GetPrivateKey(), data, newRID)
-	if err != nil {
-		return nil, err
-	}
-
-	// Update Redis with new rid
-	if err := uc.sessionRepo.Save(ctx, acc.ID, accForToken.Kind, &SessionData{RID: newRID, Dirty: false}, 30*24*time.Hour); err != nil {
-		uc.log.WithContext(ctx).Warnf("failed to update session in redis: %v", err)
-	}
-
-	// Generate scoped access token
-	accessToken, exp, err := uc.GenerateAccessToken(&accForToken, uc.cf.GetAuth().GetPrivateKey(), data, newRID)
+	accessToken, refreshToken, exp, err := uc.generateTokenAndSaveSession(ctx, &accForToken, data, newRID)
 	if err != nil {
 		return nil, err
 	}
 
 	return &pb.SwitchContextReply{
 		AccessToken:  accessToken,
-		TokenType:    "Bearer",
+		TokenType:    tokenTypeBearer,
 		ExpiresIn:    exp,
 		RefreshToken: refreshToken,
 	}, nil
 }
 
-func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]interface{}, refreshTokenID string) (string, int32, error) {
-	expire := time.Hour
+func (uc *OAuthUsecase) generateTokenAndSaveSession(ctx context.Context, acc *model.Account, data map[string]interface{}, rid string) (accessToken, refreshToken string, exp int32, err error) {
+	// Save session to Redis
+	if err := uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{
+		RID:   rid,
+		Dirty: false,
+	}, sessionDuration); err != nil {
+		uc.log.WithContext(ctx).Warnf("failed to save session to redis: %v", err)
+	}
 
+	accessToken, exp, err = uc.GenerateAccessToken(acc, uc.cf.GetAuth().GetPrivateKey(), data, rid)
+	if err != nil {
+		return "", "", 0, err
+	}
+
+	refreshToken, err = uc.GenerateRefreshToken(acc, uc.cf.GetAuth().GetPrivateKey(), data, rid)
+	if err != nil {
+		return "", "", 0, err
+	}
+
+	return accessToken, refreshToken, exp, nil
+}
+
+func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey string, data map[string]interface{}, refreshTokenID string) (string, int32, error) {
 	scopesHash, err := hscope.EncodeScopes(account.Scopes)
 	if err != nil {
 		return "", 0, err
@@ -424,12 +418,15 @@ func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey s
 		Data:           data,
 		RefreshTokenID: refreshTokenID,
 		BaseToken: htoken.BaseToken{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(expire)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(accessTokenDuration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
 	}
 
-	privateKeyBytes, _ := base64.StdEncoding.DecodeString(privateKey)
+	privateKeyBytes, err := base64.StdEncoding.DecodeString(privateKey)
+	if err != nil {
+		return "", 0, err
+	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, &claims)
 	ss, err := token.SignedString(ed25519.PrivateKey(privateKeyBytes))
@@ -437,11 +434,11 @@ func (uc *OAuthUsecase) GenerateAccessToken(account *model.Account, privateKey s
 		return "", 0, err
 	}
 
-	return ss, int32(expire.Seconds()), nil
+	return ss, int32(accessTokenDuration.Seconds()), nil
 }
 
 func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey string, data map[string]interface{}, tokenID string) (string, error) {
-	expire := time.Now().Add(time.Hour * 24 * 30)
+	expire := time.Now().Add(refreshTokenDuration)
 
 	scopesHash, err := hscope.EncodeScopes(account.Scopes)
 	if err != nil {
@@ -463,7 +460,10 @@ func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey 
 		},
 	}
 
-	privateKeyBytes, _ := base64.StdEncoding.DecodeString(privateKey)
+	privateKeyBytes, err := base64.StdEncoding.DecodeString(privateKey)
+	if err != nil {
+		return "", err
+	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, &claims)
 	ss, err := token.SignedString(ed25519.PrivateKey(privateKeyBytes))
@@ -491,7 +491,10 @@ func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey 
 }
 
 func (uc *OAuthUsecase) ValidateRefreshToken(token string, publicKey string) (htoken.IRefreshTokenClaims, error) {
-	publicKeyBytes, _ := base64.StdEncoding.DecodeString(publicKey)
+	publicKeyBytes, err := base64.StdEncoding.DecodeString(publicKey)
+	if err != nil {
+		return nil, err
+	}
 	claims, err := htoken.ParseRefreshToken(token, publicKeyBytes)
 	return claims, err
 }
@@ -511,7 +514,7 @@ func (uc *OAuthUsecase) Login(ctx context.Context, g *model.Account) (*model.Acc
 
 	if strings.Contains(g.Username, "@") {
 		account, err = uc.repo.FindByEmail(ctx, g.Username)
-	} else if matched, _ := regexp.MatchString(`^\+?[0-9]+$`, g.Username); matched {
+	} else if phoneRegexp.MatchString(g.Username) {
 		account, err = uc.repo.FindByPhone(ctx, g.Username)
 	} else {
 		account, err = uc.repo.FindByUsername(ctx, g.Username)
