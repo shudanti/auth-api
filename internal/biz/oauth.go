@@ -40,39 +40,29 @@ type IIdentityClient interface {
 	InspectMembership(ctx context.Context, userID, merchantID string, locationID *string) (*model.InspectMembershipResult, error)
 }
 
-type IRefreshTokenRepo interface {
-	FindByID(ctx context.Context, id string) (*model.RefreshToken, error)
-	UpdateData(ctx context.Context, id string, data map[string]interface{}) error
-	FindByUserIDAndMerchantID(ctx context.Context, userID, merchantID string) ([]*model.RefreshToken, error)
-	Save(ctx context.Context, token *model.RefreshToken) error
-}
-
 type OAuthUsecase struct {
-	repo             IAccountRepo
-	refreshTokenRepo IRefreshTokenRepo
-	sessionRepo      ISessionRepo
-	identityClient   IIdentityClient
-	log              *log.Helper
-	cf               *conf.Config
-	publicKey        ed25519.PublicKey
-	privateKey       ed25519.PrivateKey
+	repo           IAccountRepo
+	sessionRepo    ISessionRepo
+	identityClient IIdentityClient
+	log            *log.Helper
+	cf             *conf.Config
+	publicKey      ed25519.PublicKey
+	privateKey     ed25519.PrivateKey
 }
 
 func NewOauthUsecase(
 	repo IAccountRepo,
-	refreshTokenRepo IRefreshTokenRepo,
 	sessionRepo ISessionRepo,
 	identityClient IIdentityClient,
 	logger log.Logger,
 	cf *conf.Config,
 ) *OAuthUsecase {
 	return &OAuthUsecase{
-		repo:             repo,
-		refreshTokenRepo: refreshTokenRepo,
-		sessionRepo:      sessionRepo,
-		identityClient:   identityClient,
-		log:              log.NewHelper(log.With(logger, "biz", "oauth")),
-		cf:               cf,
+		repo:           repo,
+		sessionRepo:    sessionRepo,
+		identityClient: identityClient,
+		log:            log.NewHelper(log.With(logger, "biz", "oauth")),
+		cf:             cf,
 	}
 }
 
@@ -222,19 +212,6 @@ func (uc *OAuthUsecase) revalidateAndHealSession(ctx context.Context, acc *model
 	// Self-heal: re-create session as clean
 	if err := uc.sessionRepo.Save(ctx, acc.ID, acc.Kind, &SessionData{RID: tokenID, Dirty: false}, sessionDuration); err != nil {
 		uc.log.WithContext(ctx).Warnf("failed to save session to redis: %v", err)
-	}
-	return nil
-}
-
-func (uc *OAuthUsecase) UpdateRefreshTokenData(ctx context.Context, userID, merchantID string, data map[string]interface{}) error {
-	tokens, err := uc.refreshTokenRepo.FindByUserIDAndMerchantID(ctx, userID, merchantID)
-	if err != nil {
-		return err
-	}
-	for _, t := range tokens {
-		if err := uc.refreshTokenRepo.UpdateData(ctx, t.ID, data); err != nil {
-			uc.log.WithContext(ctx).Warnf("failed to update refresh token data for token %s: %v", t.ID, err)
-		}
 	}
 	return nil
 }
@@ -468,22 +445,6 @@ func (uc *OAuthUsecase) GenerateRefreshToken(account *model.Account, privateKey 
 	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, &claims)
 	ss, err := token.SignedString(ed25519.PrivateKey(privateKeyBytes))
 	if err != nil {
-		return "", err
-	}
-
-	refreshToken := &model.RefreshToken{
-		ID:           tokenID,
-		RefreshToken: ss,
-		AccountId:    account.ID,
-		ExpiresIn:    uint(expire.Unix()), // Using Unix timestamp as uint
-		Scope:        "",                  // Scope is not passed to this function currently
-		Data:         data,
-		CreatedAt:    time.Now().UTC(),
-		UpdatedAt:    time.Now().UTC(),
-	}
-
-	if err := uc.refreshTokenRepo.Save(context.Background(), refreshToken); err != nil {
-		uc.log.Warnf("failed to save refresh token to db: %v", err)
 		return "", err
 	}
 

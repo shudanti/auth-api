@@ -113,37 +113,6 @@ func (m *IdentityClientMock) InspectMembership(ctx context.Context, userID, merc
 	return args.Get(0).(*model.InspectMembershipResult), args.Error(1)
 }
 
-// RefreshTokenRepoMock
-type RefreshTokenRepoMock struct {
-	mock.Mock
-}
-
-func (m *RefreshTokenRepoMock) FindByID(ctx context.Context, id string) (*model.RefreshToken, error) {
-	args := m.Called(ctx, id)
-	if args.Get(0) == nil {
-		return nil, args.Error(1)
-	}
-	return args.Get(0).(*model.RefreshToken), args.Error(1)
-}
-
-func (m *RefreshTokenRepoMock) FindByUserIDAndMerchantID(ctx context.Context, userID, merchantID string) ([]*model.RefreshToken, error) {
-	args := m.Called(ctx, userID, merchantID)
-	if args.Get(0) == nil {
-		return nil, args.Error(1)
-	}
-	return args.Get(0).([]*model.RefreshToken), args.Error(1)
-}
-
-func (m *RefreshTokenRepoMock) UpdateData(ctx context.Context, id string, data map[string]interface{}) error {
-	args := m.Called(ctx, id, data)
-	return args.Error(0)
-}
-
-func (m *RefreshTokenRepoMock) Save(ctx context.Context, token *model.RefreshToken) error {
-	args := m.Called(ctx, token)
-	return args.Error(0)
-}
-
 // SessionRepoMock
 type SessionRepoMock struct {
 	mock.Mock

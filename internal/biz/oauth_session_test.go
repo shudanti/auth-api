@@ -23,7 +23,6 @@ func TestSwitchContext_SessionCheck(t *testing.T) {
 	// Setup mocks
 	mockRepo := new(AccountRepoMock)
 	mockIdentity := new(IdentityClientMock)
-	mockRefreshRepo := new(RefreshTokenRepoMock)
 	mockSessionRepo := new(SessionRepoMock)
 
 	// Generate valid keys
@@ -39,7 +38,7 @@ func TestSwitchContext_SessionCheck(t *testing.T) {
 		},
 	}
 
-	uc := NewOauthUsecase(mockRepo, mockRefreshRepo, mockSessionRepo, mockIdentity, nil, cfg)
+	uc := NewOauthUsecase(mockRepo, mockSessionRepo, mockIdentity, nil, cfg)
 
 	t.Run("SwitchContext should fail if Redis session has different RID (Session Invalidated)", func(t *testing.T) {
 		userID := "user-session-check-1"
@@ -75,9 +74,6 @@ func TestSwitchContext_SessionCheck(t *testing.T) {
 		// The key is proper validation of this token against Redis state
 		rtData := map[string]interface{}{"nam": "User 1", "ukd": "1"}
 
-		// Mock Save for GenerateRefreshToken
-		mockRefreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*model.RefreshToken")).Return(nil).Once()
-
 		refreshToken, _ := uc.GenerateRefreshToken(acc, privKeyStr, rtData, oldRID)
 
 		// 3. Mock Redis to return the *NEW* RID (Simulating invalidation)
@@ -100,10 +96,6 @@ func TestSwitchContext_SessionCheck(t *testing.T) {
 		// If it proceeds, it will try to save session.
 		// Note: Save uses acc.Kind which is int32.
 		mockSessionRepo.On("Save", ctx, userID, mock.Anything, mock.Anything, mock.Anything).Return(nil).Maybe()
-
-		// And maybe update refresh token data
-		// GenerateRefreshToken uses context.Background(), so we must match mock.Anything for context
-		mockRefreshRepo.On("Save", mock.Anything, mock.Anything).Return(nil).Maybe()
 
 		req := &pb.SwitchContextRequest{
 			RefreshToken: refreshToken,
@@ -135,7 +127,6 @@ func TestRefreshToken_SessionCheck(t *testing.T) {
 	// Setup mocks
 	mockRepo := new(AccountRepoMock)
 	mockIdentity := new(IdentityClientMock)
-	mockRefreshRepo := new(RefreshTokenRepoMock)
 	mockSessionRepo := new(SessionRepoMock)
 
 	// Generate valid keys
@@ -151,7 +142,7 @@ func TestRefreshToken_SessionCheck(t *testing.T) {
 		},
 	}
 
-	uc := NewOauthUsecase(mockRepo, mockRefreshRepo, mockSessionRepo, mockIdentity, nil, cfg)
+	uc := NewOauthUsecase(mockRepo, mockSessionRepo, mockIdentity, nil, cfg)
 
 	t.Run("RefreshToken should succeed if Redis session matches RID", func(t *testing.T) {
 		userID := "user-refresh-check-1"
@@ -167,7 +158,6 @@ func TestRefreshToken_SessionCheck(t *testing.T) {
 
 		// 1. Generate Valid Refresh Token
 		rtData := map[string]interface{}{"nam": "User 1", "ukd": "1"}
-		mockRefreshRepo.On("Save", mock.Anything, mock.Anything).Return(nil).Once()
 		refreshToken, _ := uc.GenerateRefreshToken(acc, privKeyStr, rtData, rid)
 
 		// 2. Mock Redis to return correct RID
@@ -207,7 +197,6 @@ func TestRefreshToken_SessionCheck(t *testing.T) {
 		}
 
 		rtData := map[string]interface{}{"nam": "User 2", "ukd": "1"}
-		mockRefreshRepo.On("Save", mock.Anything, mock.Anything).Return(nil).Once()
 		refreshToken, _ := uc.GenerateRefreshToken(acc, privKeyStr, rtData, oldRID)
 
 		// Mock Redis mismatch

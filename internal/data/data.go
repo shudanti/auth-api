@@ -14,8 +14,6 @@ var ProviderSet = wire.NewSet(
 	// Repositories
 	NewAccountRepo,
 	wire.Bind(new(biz.IAccountRepo), new(*AccountRepo)),
-	NewRefreshTokenRepo,
-	wire.Bind(new(biz.IRefreshTokenRepo), new(*RefreshTokenRepo)),
 	NewSessionRepo,
 	wire.Bind(new(biz.ISessionRepo), new(*SessionRepo)),
 	client.ProviderSet,
@@ -24,4 +22,3 @@ var ProviderSet = wire.NewSet(
 )
 
 var _ biz.IAccountRepo = (*AccountRepo)(nil)
-var _ biz.IRefreshTokenRepo = (*RefreshTokenRepo)(nil)

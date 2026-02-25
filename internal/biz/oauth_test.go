@@ -12,7 +12,6 @@ import (
 	kratosjwt "github.com/go-kratos/kratos/v2/middleware/auth/jwt"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"gitlab.com/wenill/auth-api/internal/conf"
 	"gitlab.com/wenill/auth-api/internal/model"
 	"gitlab.com/wenill/go-helper/htoken"
@@ -29,7 +28,6 @@ func TestSwitchContext_Security(t *testing.T) {
 	// Setup mocks
 	mockRepo := new(AccountRepoMock)
 	mockIdentity := new(IdentityClientMock)
-	mockRefreshRepo := new(RefreshTokenRepoMock)
 	mockSessionRepo := new(SessionRepoMock)
 
 	// Generate valid keys
@@ -45,7 +43,7 @@ func TestSwitchContext_Security(t *testing.T) {
 		},
 	}
 
-	uc := NewOauthUsecase(mockRepo, mockRefreshRepo, mockSessionRepo, mockIdentity, nil, cfg)
+	uc := NewOauthUsecase(mockRepo, mockSessionRepo, mockIdentity, nil, cfg)
 
 	t.Run("Hacker Attack: Normal User tries to switch to ADMIN", func(t *testing.T) {
 		userID := "hacker-user-1"
@@ -144,17 +142,6 @@ func TestSwitchContext_Security(t *testing.T) {
 			Scopes: []string{"admin"},
 		}, nil).Once()
 
-		mockRefreshRepo.On("UpdateData", ctx, ridValue, mock.MatchedBy(func(data map[string]interface{}) bool {
-			ukd, ok := data["ukd"].(int32)
-			if !ok {
-				return false
-			}
-
-			return data["mid"] == merchantID &&
-				data["rol"] == int32(enumsc.Role_ROLE_MERCHANT_OWNER) &&
-				ukd == int32(enumsc.UserKind_USER)
-		})).Return(nil).Once()
-
 		req := &pb.SwitchContextRequest{
 			MerchantId: strPtr(merchantID),
 		}
@@ -167,6 +154,5 @@ func TestSwitchContext_Security(t *testing.T) {
 
 		mockRepo.AssertExpectations(t)
 		mockIdentity.AssertNotCalled(t, "InspectMembership")
-		mockRefreshRepo.AssertExpectations(t)
 	})
 }

@@ -19,23 +19,20 @@ import (
 )
 
 type ServiceTokenUsecase struct {
-	repo             IAccountRepo
-	refreshTokenRepo IRefreshTokenRepo
-	log              *log.Helper
-	cf               *conf.Config
+	repo IAccountRepo
+	log  *log.Helper
+	cf   *conf.Config
 }
 
 func NewServiceTokenUsecase(
 	repo IAccountRepo,
-	refreshTokenRepo IRefreshTokenRepo,
 	logger log.Logger,
 	cf *conf.Config,
 ) *ServiceTokenUsecase {
 	return &ServiceTokenUsecase{
-		repo:             repo,
-		refreshTokenRepo: refreshTokenRepo,
-		log:              log.NewHelper(log.With(logger, "biz", "service_token")),
-		cf:               cf,
+		repo: repo,
+		log:  log.NewHelper(log.With(logger, "biz", "service_token")),
+		cf:   cf,
 	}
 }
 
@@ -135,22 +132,6 @@ func (uc *ServiceTokenUsecase) GenerateRefreshToken(account *model.Account, priv
 	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, &claims)
 	ss, err := token.SignedString(ed25519.PrivateKey(privateKeyBytes))
 	if err != nil {
-		return "", err
-	}
-
-	refreshToken := &model.RefreshToken{
-		ID:           tokenID,
-		RefreshToken: ss,
-		AccountId:    account.ID,
-		ExpiresIn:    uint(expire.Unix()),
-		Scope:        "service",
-		Data:         data,
-		CreatedAt:    time.Now().UTC(),
-		UpdatedAt:    time.Now().UTC(),
-	}
-
-	if err := uc.refreshTokenRepo.Save(context.Background(), refreshToken); err != nil {
-		uc.log.Warnf("failed to save refresh token to db: %v", err)
 		return "", err
 	}
 
