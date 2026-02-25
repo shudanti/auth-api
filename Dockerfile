@@ -17,7 +17,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/go/pkg \
     GOPROXY=https://goproxy.cn GOOS="$TARGETOS" GOARCH="$TARGETARCH" make build
 
-RUN GOBIN=/go/bin go install github.com/pressly/goose/v3/cmd/goose@latest
+RUN GOBIN=/go/bin go install github.com/pressly/goose/v3/cmd/goose@v3.26.0
 
 FROM debian:stable-slim
 
