@@ -40,7 +40,7 @@ message Data {
     string addr = 2;
     google.protobuf.Duration read_timeout = 3;
     google.protobuf.Duration write_timeout = 4;
-    string password = 5;
+    optional string password = 5;
     int32 db = 6;
     int32 pool_size = 7;
   }
