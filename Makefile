@@ -1,4 +1,37 @@
-include MakeBuild.mk
+include .env
+export $(shell sed 's/=.*//' .env)
+
+TIMESTAMP := $(shell date +%s)
+CURRENT_BRANCH := $(shell git rev-parse --abbrev-ref HEAD)
+SUFFIX := dev
+ifeq ($(CURRENT_BRANCH), master)
+    SUFFIX := prod
+endif
+
+ENV_DIR := develop
+ifeq ($(SUFFIX), prod)
+    ENV_DIR := production
+endif
+
+TARGET_FILE := ../infra/apps/$(ENV_DIR)/$(notdir $(REPO))/release.yaml
+
+.PHONY: publish
+publish:
+	@if [ ! -d "../infra" ]; then \
+		echo "Error: ../infra directory not found! Please clone it next to this repository."; \
+		exit 1; \
+	fi
+	@if [ ! -f "$(TARGET_FILE)" ]; then \
+		echo "Error: Target release file $(TARGET_FILE) not found!"; \
+		exit 1; \
+	fi
+	docker buildx build --platform=linux/amd64,linux/arm64 -t $(REGISTRY)/$(REPO):$(SUFFIX).$(TIMESTAMP) . --build-arg GIT_TOKEN=$(GIT_TOKEN) --push
+	@echo "Updating image tag in $(TARGET_FILE) to $(SUFFIX).$(TIMESTAMP)..."
+	@sed -i -E 's/(tag:[[:space:]]*)[^[:space:]#]+/\1$(SUFFIX).$(TIMESTAMP)/' $(TARGET_FILE)
+	@cd ../infra && \
+		git pull && \
+		git add apps/$(ENV_DIR)/$(notdir $(REPO))/release.yaml && \
+		(git diff --cached --quiet || (git commit -m "chore(deps): update $(notdir $(REPO)) to $(SUFFIX).$(TIMESTAMP)" && git push))
 
 GOHOSTOS:=$(shell go env GOHOSTOS)
 GOPATH:=$(shell go env GOPATH)
