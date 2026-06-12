@@ -27,7 +27,7 @@ publish:
 	fi
 	docker buildx build --platform=linux/amd64,linux/arm64 -t $(REGISTRY)/$(REPO):$(SUFFIX).$(TIMESTAMP) . --build-arg GIT_TOKEN=$(GIT_TOKEN) --push
 	@echo "Updating image tag in $(TARGET_FILE) to $(SUFFIX).$(TIMESTAMP)..."
-	@sed -i -E 's/(tag:[[:space:]]*)[^[:space:]#]+/\1$(SUFFIX).$(TIMESTAMP)/' $(TARGET_FILE)
+	@sed -i.bak -E 's/(tag:[[:space:]]*)[^[:space:]#]+/\1$(SUFFIX).$(TIMESTAMP)/' $(TARGET_FILE) && rm -f $(TARGET_FILE).bak
 	@cd ../infra && \
 		git pull && \
 		git add apps/$(ENV_DIR)/$(notdir $(REPO))/release.yaml && \
