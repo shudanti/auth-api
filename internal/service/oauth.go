@@ -32,6 +32,10 @@ func (s *OauthService) GetAccessToken(ctx context.Context, req *pb.GetAccessToke
 	return ret, nil
 }
 
+func (s *OauthService) GoogleLogin(ctx context.Context, req *pb.GoogleLoginRequest) (*pb.GetAccessTokenReply, error) {
+	return s.uc.GoogleLogin(ctx, req)
+}
+
 func (s *OauthService) RefreshToken(ctx context.Context, req *pb.RefreshTokenRequest) (*pb.RefreshTokenReply, error) {
 	ret, err := s.uc.RefreshToken(ctx, req)
 	if err != nil {

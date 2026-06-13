@@ -767,14 +767,15 @@ func (x *Data_MessageBroker) GetReadTimeout() *durationpb.Duration {
 }
 
 type Config_Auth struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PrivateKey    string                 `protobuf:"bytes,1,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`
-	PublicKey     string                 `protobuf:"bytes,2,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
-	Version       int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
-	ClientId      string                 `protobuf:"bytes,4,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	ClientSecret  string                 `protobuf:"bytes,5,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	PrivateKey      string                 `protobuf:"bytes,1,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`
+	PublicKey       string                 `protobuf:"bytes,2,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	Version         int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	ClientId        string                 `protobuf:"bytes,4,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ClientSecret    string                 `protobuf:"bytes,5,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
+	GoogleClientIds []string               `protobuf:"bytes,6,rep,name=google_client_ids,proto3" json:"google_client_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Config_Auth) Reset() {
@@ -840,6 +841,13 @@ func (x *Config_Auth) GetClientSecret() string {
 		return x.ClientSecret
 	}
 	return ""
+}
+
+func (x *Config_Auth) GetGoogleClientIds() []string {
+	if x != nil {
+		return x.GoogleClientIds
+	}
+	return nil
 }
 
 type Config_Env struct {
@@ -1002,11 +1010,11 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\fread_timeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\vreadTimeout\x1aW\n" +
 	"\x0eDatabasesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12/\n" +
-	"\x05value\x18\x02 \x01(\v2\x19.kratos.api.Data.DatabaseR\x05value:\x028\x01\"\xcc\x03\n" +
+	"\x05value\x18\x02 \x01(\v2\x19.kratos.api.Data.DatabaseR\x05value:\x028\x01\"\xfa\x03\n" +
 	"\x06Config\x12(\n" +
 	"\x03env\x18\x01 \x01(\v2\x16.kratos.api.Config.EnvR\x03env\x12+\n" +
 	"\x04auth\x18\x02 \x01(\v2\x17.kratos.api.Config.AuthR\x04auth\x121\n" +
-	"\x06tracer\x18\x03 \x01(\v2\x19.kratos.api.Config.TracerR\x06tracer\x1a\xa2\x01\n" +
+	"\x06tracer\x18\x03 \x01(\v2\x19.kratos.api.Config.TracerR\x06tracer\x1a\xd0\x01\n" +
 	"\x04Auth\x12\x1f\n" +
 	"\vprivate_key\x18\x01 \x01(\tR\n" +
 	"privateKey\x12\x1d\n" +
@@ -1014,7 +1022,8 @@ const file_conf_conf_proto_rawDesc = "" +
 	"public_key\x18\x02 \x01(\tR\tpublicKey\x12\x18\n" +
 	"\aversion\x18\x03 \x01(\x03R\aversion\x12\x1b\n" +
 	"\tclient_id\x18\x04 \x01(\tR\bclientId\x12#\n" +
-	"\rclient_secret\x18\x05 \x01(\tR\fclientSecret\x1a\x1e\n" +
+	"\rclient_secret\x18\x05 \x01(\tR\fclientSecret\x12,\n" +
+	"\x11google_client_ids\x18\x06 \x03(\tR\x11google_client_ids\x1a\x1e\n" +
 	"\x03Env\x12\x17\n" +
 	"\aapp_env\x18\x01 \x01(\tR\x06appEnv\x1as\n" +
 	"\x06Tracer\x12\x16\n" +

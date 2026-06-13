@@ -43,6 +43,14 @@ func (m *AccountRepoMock) FindByEmail(ctx context.Context, email string) (*model
 	return args.Get(0).(*model.Account), args.Error(1)
 }
 
+func (m *AccountRepoMock) FindByEmailAndKind(ctx context.Context, email string, kind int32) (*model.Account, error) {
+	args := m.Called(ctx, email, kind)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*model.Account), args.Error(1)
+}
+
 func (m *AccountRepoMock) FindByPhone(ctx context.Context, phone string) (*model.Account, error) {
 	args := m.Called(ctx, phone)
 	if args.Get(0) == nil {
@@ -89,6 +97,20 @@ type AccountProducerMock struct {
 
 func (m *AccountProducerMock) PublishAccountCreated(ctx context.Context, acc *model.Account) error {
 	args := m.Called(ctx, acc)
+	return args.Error(0)
+}
+
+type AccountIdentityRepoMock struct {
+	mock.Mock
+}
+
+func (m *AccountIdentityRepoMock) FindAccountID(ctx context.Context, provider, subject string) (string, error) {
+	args := m.Called(ctx, provider, subject)
+	return args.String(0), args.Error(1)
+}
+
+func (m *AccountIdentityRepoMock) Create(ctx context.Context, identity *model.AccountIdentity) error {
+	args := m.Called(ctx, identity)
 	return args.Error(0)
 }
 

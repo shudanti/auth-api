@@ -38,7 +38,7 @@ func TestSwitchContext_SessionCheck(t *testing.T) {
 		},
 	}
 
-	uc := NewOauthUsecase(mockRepo, mockSessionRepo, mockIdentity, nil, cfg)
+	uc := NewOauthUsecase(mockRepo, new(AccountIdentityRepoMock), mockSessionRepo, mockIdentity, nil, cfg)
 
 	t.Run("SwitchContext should fail if Redis session has different RID (Session Invalidated)", func(t *testing.T) {
 		userID := "user-session-check-1"
@@ -142,7 +142,7 @@ func TestRefreshToken_SessionCheck(t *testing.T) {
 		},
 	}
 
-	uc := NewOauthUsecase(mockRepo, mockSessionRepo, mockIdentity, nil, cfg)
+	uc := NewOauthUsecase(mockRepo, new(AccountIdentityRepoMock), mockSessionRepo, mockIdentity, nil, cfg)
 
 	t.Run("RefreshToken should succeed if Redis session matches RID", func(t *testing.T) {
 		userID := "user-refresh-check-1"

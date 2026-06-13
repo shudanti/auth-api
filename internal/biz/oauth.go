@@ -3,7 +3,9 @@ package biz
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"regexp"
 	"strings"
 	"time"
@@ -22,6 +24,7 @@ import (
 	pb "gitlab.com/wenill/protobuf-go/pb/auth/oauth"
 	"gitlab.com/wenill/protobuf-go/pb/enumsc"
 	"golang.org/x/crypto/bcrypt"
+	"google.golang.org/api/idtoken"
 )
 
 const (
@@ -29,6 +32,7 @@ const (
 	sessionDuration      = 30 * 24 * time.Hour
 	refreshTokenDuration = 30 * 24 * time.Hour
 	accessTokenDuration  = time.Hour
+	googleProvider       = "google"
 )
 
 var (
@@ -42,28 +46,71 @@ type IIdentityClient interface {
 
 type OAuthUsecase struct {
 	repo           IAccountRepo
+	identityRepo   IAccountIdentityRepo
 	sessionRepo    ISessionRepo
 	identityClient IIdentityClient
 	log            *log.Helper
 	cf             *conf.Config
 	publicKey      ed25519.PublicKey
 	privateKey     ed25519.PrivateKey
+
+	googleIDTokenVerifier func(ctx context.Context, idToken string, audiences []string) (*GoogleIDTokenPayload, error)
+}
+
+type GoogleIDTokenPayload struct {
+	Subject       string
+	Email         string
+	EmailVerified bool
+	Name          string
 }
 
 func NewOauthUsecase(
 	repo IAccountRepo,
+	identityRepo IAccountIdentityRepo,
 	sessionRepo ISessionRepo,
 	identityClient IIdentityClient,
 	logger log.Logger,
 	cf *conf.Config,
 ) *OAuthUsecase {
 	return &OAuthUsecase{
-		repo:           repo,
-		sessionRepo:    sessionRepo,
-		identityClient: identityClient,
-		log:            log.NewHelper(log.With(logger, "biz", "oauth")),
-		cf:             cf,
+		repo:                  repo,
+		identityRepo:          identityRepo,
+		sessionRepo:           sessionRepo,
+		identityClient:        identityClient,
+		log:                   log.NewHelper(log.With(logger, "biz", "oauth")),
+		cf:                    cf,
+		googleIDTokenVerifier: verifyGoogleIDToken,
 	}
+}
+
+func verifyGoogleIDToken(ctx context.Context, token string, audiences []string) (*GoogleIDTokenPayload, error) {
+	if len(audiences) == 0 {
+		return nil, apierr.NewInternalServer("google client id is not configured", "A1033")
+	}
+
+	var lastErr error
+	for _, audience := range audiences {
+		payload, err := idtoken.Validate(ctx, token, audience)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+
+		email, _ := payload.Claims["email"].(string)
+		emailVerified, _ := payload.Claims["email_verified"].(bool)
+		name, _ := payload.Claims["name"].(string)
+		return &GoogleIDTokenPayload{
+			Subject:       payload.Subject,
+			Email:         email,
+			EmailVerified: emailVerified,
+			Name:          name,
+		}, nil
+	}
+
+	if lastErr != nil {
+		return nil, apierr.NewUnauthorized("invalid google token", "A1030")
+	}
+	return nil, apierr.NewUnauthorized("invalid google token", "A1030")
 }
 
 func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTokenRequest) (*pb.GetAccessTokenReply, error) {
@@ -97,6 +144,127 @@ func (uc *OAuthUsecase) GetAccessToken(ctx context.Context, req *pb.GetAccessTok
 		RefreshToken: refreshToken,
 		Scope:        "",
 	}, nil
+}
+
+func (uc *OAuthUsecase) GoogleLogin(ctx context.Context, req *pb.GoogleLoginRequest) (*pb.GetAccessTokenReply, error) {
+	if req.GetIdToken() == "" {
+		return nil, apierr.NewBadRequest("id_token is required", "A1032")
+	}
+
+	payload, err := uc.googleIDTokenVerifier(ctx, req.GetIdToken(), uc.cf.GetAuth().GetGoogleClientIds())
+	if err != nil {
+		return nil, err
+	}
+	if payload.Subject == "" || payload.Email == "" || !payload.EmailVerified {
+		return nil, apierr.NewUnauthorized("google email is not verified", "A1031")
+	}
+
+	acc, err := uc.findOrCreateGoogleAccount(ctx, payload)
+	if err != nil {
+		return nil, err
+	}
+
+	uuidV7, err := uuid.NewV7()
+	if err != nil {
+		return nil, err
+	}
+
+	accessToken, refreshToken, exp, err := uc.generateTokenAndSaveSession(ctx, acc, map[string]interface{}{}, uuidV7.String())
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.GetAccessTokenReply{
+		AccessToken:  accessToken,
+		TokenType:    tokenTypeBearer,
+		ExpiresIn:    exp,
+		RefreshToken: refreshToken,
+		Scope:        "user",
+	}, nil
+}
+
+func (uc *OAuthUsecase) findOrCreateGoogleAccount(ctx context.Context, payload *GoogleIDTokenPayload) (*model.Account, error) {
+	accountID, err := uc.identityRepo.FindAccountID(ctx, googleProvider, payload.Subject)
+	if err == nil && accountID != "" {
+		return uc.repo.FindById(ctx, accountID)
+	}
+	if err != nil && !errors.IsNotFound(err) {
+		return nil, err
+	}
+
+	acc, err := uc.repo.FindByEmailAndKind(ctx, payload.Email, int32(enumsc.UserKind_USER))
+	if err == nil {
+		if err := uc.linkGoogleIdentity(ctx, acc.ID, payload); err != nil {
+			return nil, err
+		}
+		return acc, nil
+	}
+	if err != nil && !errors.IsNotFound(err) {
+		return nil, err
+	}
+
+	return uc.createGoogleAccount(ctx, payload)
+}
+
+func (uc *OAuthUsecase) linkGoogleIdentity(ctx context.Context, accountID string, payload *GoogleIDTokenPayload) error {
+	return uc.identityRepo.Create(ctx, &model.AccountIdentity{
+		AccountID:       accountID,
+		Provider:        googleProvider,
+		ProviderSubject: payload.Subject,
+		Email:           payload.Email,
+	})
+}
+
+func (uc *OAuthUsecase) createGoogleAccount(ctx context.Context, payload *GoogleIDTokenPayload) (*model.Account, error) {
+	name := strings.TrimSpace(payload.Name)
+	if name == "" {
+		name = payload.Email
+	}
+
+	randomPassword, err := randomSecret()
+	if err != nil {
+		return nil, err
+	}
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(randomPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, err
+	}
+
+	acc := &model.Account{
+		Name:     name,
+		Username: payload.Email,
+		Email:    payload.Email,
+		Password: string(hashedPassword),
+		Kind:     int32(enumsc.UserKind_USER),
+		Scopes:   []string{"user"},
+		Plan:     int32(enumsc.Plan_FREE),
+		Status:   int32(enumsc.AccountStatus_ENABLE),
+	}
+
+	exists, err := uc.repo.CheckIfExistsByUniqueKey(ctx, acc.Username, acc.Email, acc.Phone, acc.Kind)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, apierr.NewBadRequest("Account exists", "A1001")
+	}
+
+	acc, err = uc.repo.Save(ctx, acc)
+	if err != nil {
+		return nil, err
+	}
+	if err := uc.linkGoogleIdentity(ctx, acc.ID, payload); err != nil {
+		return nil, err
+	}
+	return acc, nil
+}
+
+func randomSecret() (string, error) {
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(buf), nil
 }
 
 func (uc *OAuthUsecase) RefreshToken(ctx context.Context, req *pb.RefreshTokenRequest) (*pb.RefreshTokenReply, error) {

@@ -20,12 +20,18 @@ type IAccountRepo interface {
 	Update(context.Context, *model.AccountPatch) error
 	FindByUsername(context.Context, string) (*model.Account, error)
 	FindByEmail(context.Context, string) (*model.Account, error)
+	FindByEmailAndKind(context.Context, string, int32) (*model.Account, error)
 	FindByPhone(context.Context, string) (*model.Account, error)
 	Count(context.Context, *model.AccountFilter) (int64, error)
 	CheckIfExistsByUniqueKey(context.Context, string, string, string, int32) (bool, error)
 	ListAll(context.Context, *model.AccountFilter, hsql.IPaging) ([]*model.Account, error)
 	UsernameExists(context.Context, string) (bool, error)
 	FindById(context.Context, string) (*model.Account, error)
+}
+
+type IAccountIdentityRepo interface {
+	FindAccountID(ctx context.Context, provider, subject string) (string, error)
+	Create(ctx context.Context, identity *model.AccountIdentity) error
 }
 
 type AccountUsecase struct {

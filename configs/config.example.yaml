@@ -25,6 +25,8 @@ config:
   auth:
     client_id: "auth-api"
     client_secret: "auth-api"
+    google_client_ids:
+      - "replace-with-google-oauth-web-client-id.apps.googleusercontent.com"
 
 clients:
   connections:

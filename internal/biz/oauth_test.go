@@ -43,7 +43,7 @@ func TestSwitchContext_Security(t *testing.T) {
 		},
 	}
 
-	uc := NewOauthUsecase(mockRepo, mockSessionRepo, mockIdentity, nil, cfg)
+	uc := NewOauthUsecase(mockRepo, new(AccountIdentityRepoMock), mockSessionRepo, mockIdentity, nil, cfg)
 
 	t.Run("Hacker Attack: Normal User tries to switch to ADMIN", func(t *testing.T) {
 		userID := "hacker-user-1"

@@ -41,6 +41,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		return nil, nil, err
 	}
 	tracerProvider := client.NewTracer(config)
+	accountIdentityRepo := data.NewAccountIdentityRepo(dataData, logger, config)
 	sessionRepo := data.NewSessionRepo(dataData, logger)
 	serviceTokenUsecase := biz.NewServiceTokenUsecase(accountRepo, logger, config)
 	serviceTokenService := service.NewServiceTokenService(serviceTokenUsecase, logger, config)
@@ -57,7 +58,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, config *conf.Config, 
 		cleanup()
 		return nil, nil, err
 	}
-	oAuthUsecase := biz.NewOauthUsecase(accountRepo, sessionRepo, identityClient, logger, config)
+	oAuthUsecase := biz.NewOauthUsecase(accountRepo, accountIdentityRepo, sessionRepo, identityClient, logger, config)
 	oauthService := service.NewOauthService(oAuthUsecase, logger, config)
 	iOauthService, cleanup5, err := client.NewBaseAuthService(logger, config, oauthService)
 	if err != nil {

@@ -22,6 +22,7 @@ type IAccountUsecase interface {
 
 type IOAuthUsecase interface {
 	GetAccessToken(ctx context.Context, req *pb2.GetAccessTokenRequest) (*pb2.GetAccessTokenReply, error)
+	GoogleLogin(ctx context.Context, req *pb2.GoogleLoginRequest) (*pb2.GetAccessTokenReply, error)
 	RefreshToken(ctx context.Context, req *pb2.RefreshTokenRequest) (*pb2.RefreshTokenReply, error)
 	SwitchContext(ctx context.Context, req *pb2.SwitchContextRequest) (*pb2.SwitchContextReply, error)
 	GenerateNewAuthKeyPair(_ context.Context) (ed25519.PublicKey, ed25519.PrivateKey, error)

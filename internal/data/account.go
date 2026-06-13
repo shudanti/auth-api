@@ -98,6 +98,15 @@ func (r *AccountRepo) FindByEmail(ctx context.Context, email string) (*model.Acc
 	return model.EntityToAccountDto(acc), nil
 }
 
+func (r *AccountRepo) FindByEmailAndKind(ctx context.Context, email string, kind int32) (*model.Account, error) {
+	query := hsql.NewQuery().Eq("email", email).Eq("kind", kind)
+	acc, err := r.FindOneByQuery(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	return model.EntityToAccountDto(acc), nil
+}
+
 func (r *AccountRepo) FindByPhone(ctx context.Context, phone string) (*model.Account, error) {
 	query := hsql.NewQuery().Eq("phone", phone)
 	acc, err := r.FindOneByQuery(ctx, query)
