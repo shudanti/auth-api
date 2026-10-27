@@ -94,6 +94,20 @@ test:
 test-all:
 	go test -v -race -tags=integration ./...
 
+.PHONY: test-coverage
+# run unit tests and report business logic coverage
+test-coverage:
+	go test -coverprofile=coverage.out ./internal/biz/... ./internal/service/...
+	@go tool cover -func=coverage.out
+	@rm -f coverage.out
+
+.PHONY: test-coverage-html
+# run unit tests and open coverage report in browser
+test-coverage-html:
+	go test -coverprofile=coverage.out ./internal/biz/... ./internal/service/...
+	go tool cover -html=coverage.out
+	@rm -f coverage.out
+
 # check error codes against ARB file
 check-errors:
 	@go run gitlab.com/wenill/go-helper/tools/check_error_codes .
