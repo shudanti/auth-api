@@ -82,7 +82,7 @@ doc:
 .PHONY: build
 # build
 build:
-	mkdir -p bin/ && GOWORK=off go build -ldflags "-X main.Version=$(VERSION)" -o ./bin/ ./...
+	mkdir -p bin/ && go build -ldflags "-X main.Version=$(VERSION)" -o ./bin/ ./...
 
 .PHONY: test
 # run unit tests
