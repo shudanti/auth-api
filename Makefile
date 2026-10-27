@@ -1,5 +1,5 @@
-include .env
-export $(shell sed 's/=.*//' .env)
+-include .env
+export $(shell [ -f .env ] && sed 's/=.*//' .env)
 
 TIMESTAMP := $(shell date +%s)
 CURRENT_BRANCH := $(shell git rev-parse --abbrev-ref HEAD)
